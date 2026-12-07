@@ -668,7 +668,7 @@ export const defaultModels = {
         fields: [
             { name: 'name', type: 'string_t', 'required': true, unique: true, hint: "Intitulé de l'exercice comptable" },
             { name: 'companyContact', type: 'relation', relation: 'contact', 'required': true, hint: "Désignation de l'entreprise" },
-            { name: 'companyIdentifier', type: 'string', asMain: true, hint: "SIRET de l'entreprise", unique: true },
+            { name: 'companyIdentifier', type: 'string', asMain: true, hint: "SIRET de l'entreprise" },
             { name: 'startDate', type: 'date', required: true, asMain: true, hint: "Date de début de l'exercice" },
             { name: 'endDate', type: 'date', required: true, asMain: true, hint: "Date de clôture de l'exercice" }
         ]
