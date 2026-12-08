@@ -35,6 +35,130 @@ Each field within a model defines a specific piece of data. Fields have various 
 | **`multiple`**   | boolean   | If `true`, the field can relate to multiple documents in the target model (for `relation` type).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           -
 | **`hint`**       | string    | A helpful description displayed in the UI.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    -
 
+## Data Indexing: Optimizing Performance
+
+`data-primals-engine` includes a sophisticated, automated database indexing system. You no longer need to write manual database migration scripts or directly configure MongoDB to optimize your queries. 
+
+Database indexes are **automatically created, updated, and deleted** every time you save a data model structure (either using the model editor in the admin UI or programmatically via the `/api/model` endpoint).
+
+### Automatic Scoped Partial Indexes
+
+To prevent database bloat, conserve storage, and maximize query performance, all indexes generated by the engine are **partial indexes**. They strictly target documents containing specific model (`_model`) and user (`_user`) fields. This design isolates data space perfectly on multi-tenant setups.
+
+### How to Declare an Index
+
+To index a field, add the following properties directly to its field definition in your JSON model:
+
+*   **`index`** (boolean): Set to `true` to enable indexing on this field.
+
+*   **`indexType`** (string): Defines the strategy for the index. Must be one of:
+    *   `"regular"` (Default)
+    *   `"text"`
+    *   `"2dsphere"`
+
+### Index Types Breakdown
+
+| Index Type | `indexType` Value | Use Cases & Under-the-Hood Behavior |
+| :--- | :--- | :--- |
+| **Standard** | `regular` | **Best For**: Accelerating equality matches (`$eq`), comparisons (`$gt`, `$lte`), sorting, and filtering on singular fields.<br/>**Behavior**: Generates a standard ascending B-Tree index on the given field path. |
+| **Text Search** | `text` | **Best For**: Multi-field search bars, matching partial keywords, or scanning descriptions and titles.<br/>**Behavior**: Compiles a single **compound text index** across the entire model. All fields in the model marked with `indexType: "text"` are bundled into this single text index. This allows using MongoDB's `$text` operator for search. |
+| **Geospatial** | `2dsphere` | **Best For**: Location-aware queries (e.g., finding stores within a 5km radius, sorting products by proximity).<br/>**Behavior**: Generates a `2dsphere` index. This index type must be applied exclusively to fields of type `geolocation` containing GeoJSON structures (e.g., `{ "type": "Point", "coordinates": [lng, lat] }`). |
+
+### Model JSON Indexing Example
+
+Here is a configuration sample showcasing all three index types on a `store` model:
+
+```json
+{
+  "name": "store",
+  "description": "Model for tracking brick-and-mortar storefronts",
+  "fields": [
+    { 
+      "name": "name", 
+      "type": "string",
+      "required": true,
+      "index": true,
+      "indexType": "text" 
+    },
+    { 
+      "name": "description", 
+      "type": "richtext",
+      "index": true,
+      "indexType": "text" 
+    },
+    { 
+      "name": "storeCode", 
+      "type": "string", 
+      "required": true, 
+      "unique": true,
+      "index": true,
+      "indexType": "regular" 
+    },
+    { 
+      "name": "location", 
+      "type": "geolocation", 
+      "index": true,
+      "indexType": "2dsphere" 
+    }
+  ]
+}
+```
+
+**Key Takeaways from this example:**
+1.  `name` and `description` are consolidated into a single compound **Text Search index**. A query looking for `"bakery"` will scan both fields simultaneously.
+2.  `storeCode` is given a **Standard index** because it is a unique key frequently queried for strict equality checks.
+3.  `location` uses a **Geospatial index** to enable distance-based proximity operations.
+
+### How to Query Text Indexes
+
+Once a text index is configured, you can perform full-text searches across all text-indexed fields in your model using the MongoDB `$text` operator. 
+
+Under the hood, the engine securely parses out the `$text` operator and places it at the very beginning of the MongoDB aggregation pipeline to maximize performance.
+
+#### 1. Using the JavaScript API (`searchData`)
+
+You can execute a text query directly in your server-side scripts or custom modules:
+
+```javascript
+import { searchData } from 'data-primals-engine';
+
+const user = { username: "john.doe" }; // Active user context (isolates search space)
+
+const queryOptions = {
+  model: "store",
+  filter: {
+    "$text": {
+      "$search": "bakery", // Search terms
+      "$caseSensitive": false,
+      "$diacriticSensitive": false
+    }
+  },
+  limit: 10
+};
+
+const { data, count } = await searchData(queryOptions, user);
+console.log(`Found ${count} stores matching your search.`, data);
+```
+
+#### 2. Using the REST API (`POST /api/data/search`)
+
+To search from your frontend clients, make an HTTP request to the search route:
+
+*   **Route**: `POST /api/data/search?_user=john.doe`
+*   **Headers**: `Authorization: Bearer <JWT_TOKEN>` & `Content-Type: application/json`
+*   **Body**:
+```json
+{
+  "model": "store",
+  "filter": {
+    "$text": {
+      "$search": "bakery"
+    }
+  },
+  "limit": 10
+}
+```
+
 ## Example: The `product` Model
 
 The `product` model, defined in `defaultModels.js`, illustrates how fields are used to structure information about a product:
@@ -46,13 +170,13 @@ product: {
     "description": "",
     "tags": ["ecommerce", "products"],
     fields: [
-        { name: 'name', type: 'string_t', required: true },
+        { name: 'name', type: 'string_t', required: true, index: true, indexType: 'text' },
         { name: 'image', type: 'array', itemsType: 'file', mimeTypes: ['image/jpeg', 'image/png', 'image/gif', 'image/webp'] },
-        { name: 'description', type: 'richtext_t' },
+        { name: 'description', type: 'richtext_t', index: true, indexType: 'text' },
         { name: 'price', type: 'number', required: true },
         { name: 'currency', type: 'relation', relation: 'currency', required: true },
         { name: 'billingFrequency', type: 'enum', items: ['none', 'monthly', 'yearly'] },
-        { name: 'slug', type: 'string', required: true, unique: true },
+        { name: 'slug', type: 'string', required: true, unique: true, index: true, indexType: 'regular' },
         { name: 'brand', type: 'relation', relation: 'brand' },
         { name: 'category', type: 'relation', relation: 'taxonomy' },
         { name: 'seoTitle', type: 'string_t' },
