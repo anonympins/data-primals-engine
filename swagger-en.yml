@@ -18,6 +18,35 @@ tags:
 paths:
 
   /api/model:
+    get:
+      tags:
+        - Model Management
+      summary: "Get a model definition"
+      description: "Retrieves a data model definition by its name."
+      security:
+        - BearerAuth: [ ]
+      parameters:
+        - name: _user
+          in: query
+          required: true
+          description: "Your username for authentication."
+          schema:
+            type: string
+        - name: name
+          in: query
+          required: true
+          description: "The name of the model to retrieve."
+          schema:
+            type: string
+      responses:
+        '200':
+          description: "Model definition successfully retrieved."
+        '400':
+          description: "Missing 'name' parameter."
+        '401':
+          description: "Unauthorized (missing or invalid token)."
+        '404':
+          description: "Model not found."
     post:
       tags:
         - Model Management
@@ -141,6 +170,29 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+
+  /api/models:
+    get:
+      tags:
+        - Model Management
+      summary: "List all models"
+      description: "Retrieves the list of all accessible models for the user."
+      security:
+        - BearerAuth: [ ]
+      parameters:
+        - name: _user
+          in: query
+          required: true
+          description: "Your username for authentication."
+          schema:
+            type: string
+      responses:
+        '200':
+          description: "Models successfully retrieved."
+        '401':
+          description: "Unauthorized (missing or invalid token)."
+        '403':
+          description: "Permission denied."
 
   /api/model/{id}:
     put:
@@ -330,6 +382,96 @@ paths:
           description: "Unauthorized."
         '404':
           description: "Document not found."
+    patch:
+      tags:
+        - Data Management
+      summary: "Partially update a document"
+      description: "Partially updates an existing document using its ID."
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: _user
+          in: query
+          required: true
+          description: "Your username for authentication."
+          schema:
+            type: string
+        - name: id
+          in: path
+          required: true
+          description: "The unique identifier (_id) of the document to update."
+          schema:
+            type: string
+        - name: lang
+          in: query
+          description: "Language used for error messages."
+          schema:
+            type: string
+            default: 'en'
+        - in: body
+          name: model
+          required: true
+          description: "The name of the data model (e.g., 'user', 'product')."
+          schema:
+            type: string
+        - name: data
+          in: body
+          required: true
+          description: "The partial data to update on the document."
+          schema:
+            type: object
+            example: {}
+      responses:
+        '200':
+          description: "Document successfully updated."
+        '400':
+          description: "Invalid data."
+        '401':
+          description: "Unauthorized."
+        '404':
+          description: "Document not found."
+
+  /api/data/{ids}:
+    delete:
+      tags:
+        - Data Management
+      summary: "Delete documents by identifiers"
+      description: "Deletes one or more documents by passing their comma-separated identifiers in the URL."
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: _user
+          in: query
+          required: true
+          description: "Your username for authentication."
+          schema:
+            type: string
+        - name: ids
+          in: path
+          required: true
+          description: "Comma-separated identifiers of documents to delete."
+          schema:
+            type: string
+        - in: body
+          name: model
+          required: true
+          description: "The name of the data model (e.g., 'user', 'product')."
+          schema:
+            type: string
+        - name: lang
+          in: query
+          description: "Language used for error messages."
+          schema:
+            type: string
+            default: 'en'
+      responses:
+        '200':
+          description: "Documents successfully deleted."
+        '400':
+          description: "Invalid request."
+        '401':
+          description: "Unauthorized."
+
   /api/data:
     post:
       tags:
@@ -413,6 +555,53 @@ paths:
           description: "Unauthorized."
         '404':
           description: "Document not found."
+    patch:
+      tags:
+        - Data Management
+      summary: "Bulk patch documents"
+      description: "Partially updates existing documents matching a filter."
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: _user
+          in: query
+          required: true
+          description: "Your username for authentication."
+          schema:
+            type: string
+        - in: body
+          name: model
+          required: true
+          description: "The name of the data model (e.g., 'user', 'product')."
+          schema:
+            type: string
+        - name: filter
+          in: body
+          description: "MongoDB JSON filter targeting documents to update."
+          schema:
+            type: object
+        - name: data
+          in: body
+          required: true
+          description: "The partial data to apply to matching documents."
+          schema:
+            type: object
+            example: {}
+        - name: lang
+          in: query
+          description: "Language used for error messages."
+          schema:
+            type: string
+            default: 'en'
+      responses:
+        '200':
+          description: "Documents successfully updated."
+        '400':
+          description: "Invalid data."
+        '401':
+          description: "Unauthorized."
+        '404':
+          description: "Document not found."
     delete:
       tags:
         - Data Management
@@ -452,6 +641,125 @@ paths:
           description: "Unauthorized."
         '404':
           description: "Document not found."
+
+  /api/data/import:
+    post:
+      tags:
+        - Data Management
+      summary: "Import data"
+      description: "Imports data from a JSON, CSV, or Excel file."
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: _user
+          in: query
+          required: true
+          description: "Your username for authentication."
+          schema:
+            type: string
+        - name: lang
+          in: query
+          description: "Language used for error messages."
+          schema:
+            type: string
+            default: 'en'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: "File to import (.json, .csv, .xlsx)."
+                model:
+                  type: string
+                  description: "Target model name (required for CSV/Excel or JSON array)."
+                hasHeaders:
+                  type: boolean
+                  default: true
+                  description: "Indicates whether the CSV file includes headers."
+                csvHeaders:
+                  type: string
+                  description: "Custom comma-separated headers."
+      responses:
+        '200':
+          description: "Import successfully initiated."
+        '400':
+          description: "Invalid file or parameters."
+        '401':
+          description: "Unauthorized."
+        '500':
+          description: "Error during import."
+
+  /api/data/export:
+    post:
+      tags:
+        - Data Management
+      summary: "Export data"
+      description: "Exports data from one or more models as a JSON file."
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: _user
+          in: query
+          required: true
+          description: "Your username for authentication."
+          schema:
+            type: string
+        - name: depth
+          in: query
+          description: "Export depth for relations."
+          schema:
+            type: integer
+            default: 1
+        - name: lang
+          in: query
+          description: "Language used for localization."
+          schema:
+            type: string
+            default: 'en'
+        - name: withModels
+          in: query
+          description: "Include model definitions in export."
+          schema:
+            type: boolean
+            default: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - models
+              properties:
+                models:
+                  type: array
+                  items:
+                    type: string
+                  description: "Names of models to export."
+                ids:
+                  type: array
+                  items:
+                    type: string
+                  description: "Identifiers of specific documents to export."
+                filter:
+                  type: object
+                  description: "Optional filter by model."
+      responses:
+        '200':
+          description: "Export successfully generated."
+        '400':
+          description: "Invalid export parameters."
+        '401':
+          description: "Unauthorized."
+        '500':
+          description: "Error during export."
 components:
   securitySchemes:
     BearerAuth:

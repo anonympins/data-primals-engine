@@ -18,6 +18,35 @@ tags:
 paths:
 
   /api/model:
+    get:
+      tags:
+        - Gestion des Modèles
+      summary: "Obtenir la définition d'un modèle"
+      description: "Récupère la définition d'un modèle de données par son nom."
+      security:
+        - BearerAuth: [ ]
+      parameters:
+        - name: _user
+          in: query
+          required: true
+          description: "Votre nom d'utilisateur pour l'authentification."
+          schema:
+            type: string
+        - name: name
+          in: query
+          required: true
+          description: "Le nom du modèle à récupérer."
+          schema:
+            type: string
+      responses:
+        '200':
+          description: "Définition du modèle récupérée avec succès."
+        '400':
+          description: "Paramètre 'name' manquant."
+        '401':
+          description: "Non autorisé (token manquant ou invalide)."
+        '404':
+          description: "Modèle non trouvé."
     post:
       tags:
         - Gestion des Modèles
@@ -141,6 +170,29 @@ paths:
               application/json:
                 schema:
                   $ref: '#/components/schemas/ErrorResponse'
+
+  /api/models:
+    get:
+      tags:
+        - Gestion des Modèles
+      summary: "Lister tous les modèles"
+      description: "Récupère la liste de tous les modèles accessibles pour l'utilisateur."
+      security:
+        - BearerAuth: [ ]
+      parameters:
+        - name: _user
+          in: query
+          required: true
+          description: "Votre nom d'utilisateur pour l'authentification."
+          schema:
+            type: string
+      responses:
+        '200':
+          description: "Liste des modèles récupérée avec succès."
+        '401':
+          description: "Non autorisé (token manquant ou invalide)."
+        '403':
+          description: "Permission refusée."
 
   /api/model/{id}:
     put:
@@ -330,6 +382,96 @@ paths:
           description: "Non autorisé."
         '404':
           description: "Document non trouvé."
+    patch:
+      tags:
+        - Gestion des Données
+      summary: "Mettre à jour partiellement un document"
+      description: "Met à jour partiellement un document existant en utilisant son ID."
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: _user
+          in: query
+          required: true
+          description: "Votre nom d'utilisateur pour l'authentification."
+          schema:
+            type: string
+        - name: id
+          in: path
+          required: true
+          description: "L'identifiant unique (_id) du document à modifier."
+          schema:
+            type: string
+        - name: lang
+          in: query
+          description: "Langue utilisée pour les messages d'erreur."
+          schema:
+            type: string
+            default: 'en'
+        - in: body
+          name: model
+          required: true
+          description: "Le nom du modèle de données (ex: 'user', 'product')."
+          schema:
+            type: string
+        - name: data
+          in: body
+          required: true
+          description: "Les modifications partielles à appliquer au document."
+          schema:
+            type: object
+            example: {}
+      responses:
+        '200':
+          description: "Document mis à jour avec succès."
+        '400':
+          description: "Données invalides."
+        '401':
+          description: "Non autorisé."
+        '404':
+          description: "Document non trouvé."
+
+  /api/data/{ids}:
+    delete:
+      tags:
+        - Gestion des Données
+      summary: "Supprimer des documents par identifiants"
+      description: "Supprime un ou plusieurs documents en passant leurs identifiants séparés par des virgules dans l'URL."
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: _user
+          in: query
+          required: true
+          description: "Votre nom d'utilisateur pour l'authentification."
+          schema:
+            type: string
+        - name: ids
+          in: path
+          required: true
+          description: "Identifiants des documents à supprimer séparés par des virgules."
+          schema:
+            type: string
+        - in: body
+          name: model
+          required: true
+          description: "Le nom du modèle de données (ex: 'user', 'product')."
+          schema:
+            type: string
+        - name: lang
+          in: query
+          description: "Langue utilisée pour les messages d'erreur."
+          schema:
+            type: string
+            default: 'en'
+      responses:
+        '200':
+          description: "Documents supprimés avec succès."
+        '400':
+          description: "Requête invalide."
+        '401':
+          description: "Non autorisé."
+
   /api/data:
     post:
       tags:
@@ -413,6 +555,53 @@ paths:
           description: "Non autorisé."
         '404':
           description: "Document non trouvé."
+    patch:
+      tags:
+        - Gestion des Données
+      summary: "Mettre à jour partiellement des documents en masse"
+      description: "Met à jour partiellement des documents existants correspondant à un filtre."
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: _user
+          in: query
+          required: true
+          description: "Votre nom d'utilisateur pour l'authentification."
+          schema:
+            type: string
+        - in: body
+          name: model
+          required: true
+          description: "Le nom du modèle de données (ex: 'user', 'product')."
+          schema:
+            type: string
+        - name: filter
+          in: body
+          description: "Filtre JSON MongoDB pour cibler les documents à mettre à jour."
+          schema:
+            type: object
+        - name: data
+          in: body
+          required: true
+          description: "Les modifications partielles à appliquer aux documents."
+          schema:
+            type: object
+            example: {}
+        - name: lang
+          in: query
+          description: "Langue utilisée pour les messages d'erreur."
+          schema:
+            type: string
+            default: 'en'
+      responses:
+        '200':
+          description: "Documents mis à jour avec succès."
+        '400':
+          description: "Données invalides."
+        '401':
+          description: "Non autorisé."
+        '404':
+          description: "Document non trouvé."
     delete:
       tags:
         - Gestion des Données
@@ -452,6 +641,125 @@ paths:
           description: "Non autorisé."
         '404':
           description: "Document non trouvé."
+
+  /api/data/import:
+    post:
+      tags:
+        - Gestion des Données
+      summary: "Importer des données"
+      description: "Importe des données à partir d'un fichier JSON, CSV ou Excel."
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: _user
+          in: query
+          required: true
+          description: "Votre nom d'utilisateur pour l'authentification."
+          schema:
+            type: string
+        - name: lang
+          in: query
+          description: "Langue utilisée pour les messages d'erreur."
+          schema:
+            type: string
+            default: 'en'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: "Fichier à importer (.json, .csv, .xlsx)."
+                model:
+                  type: string
+                  description: "Nom du modèle cible (requis pour CSV/Excel ou JSON sous forme de tableau)."
+                hasHeaders:
+                  type: boolean
+                  default: true
+                  description: "Indique si le fichier CSV contient des en-têtes."
+                csvHeaders:
+                  type: string
+                  description: "En-têtes personnalisés séparés par des virgules."
+      responses:
+        '200':
+          description: "Importation initiée avec succès."
+        '400':
+          description: "Fichier ou paramètres invalides."
+        '401':
+          description: "Non autorisé."
+        '500':
+          description: "Erreur lors de l'importation."
+
+  /api/data/export:
+    post:
+      tags:
+        - Gestion des Données
+      summary: "Exporter des données"
+      description: "Exporte les données d'un ou plusieurs modèles sous forme de fichier JSON."
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: _user
+          in: query
+          required: true
+          description: "Votre nom d'utilisateur pour l'authentification."
+          schema:
+            type: string
+        - name: depth
+          in: query
+          description: "Profondeur d'exportation pour les relations."
+          schema:
+            type: integer
+            default: 1
+        - name: lang
+          in: query
+          description: "Langue utilisée pour la localisation."
+          schema:
+            type: string
+            default: 'en'
+        - name: withModels
+          in: query
+          description: "Inclure la définition des modèles dans l'export."
+          schema:
+            type: boolean
+            default: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - models
+              properties:
+                models:
+                  type: array
+                  items:
+                    type: string
+                  description: "Noms des modèles à exporter."
+                ids:
+                  type: array
+                  items:
+                    type: string
+                  description: "Identifiants des documents spécifiques à exporter."
+                filter:
+                  type: object
+                  description: "Filtres optionnels par modèle."
+      responses:
+        '200':
+          description: "Exportation réussie."
+        '400':
+          description: "Paramètres d'exportation invalides."
+        '401':
+          description: "Non autorisé."
+        '500':
+          description: "Erreur lors de l'exportation."
 components:
   securitySchemes:
     BearerAuth:
