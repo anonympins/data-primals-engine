@@ -11,16 +11,24 @@ servers:
 security:
   - BearerAuth: []
 tags:
-  - name: Gestion des Modèles
+  - name: Gestion des modèles
     description: Opérations liées aux modèles de données.
-  - name: Gestion des Données
+  - name: Gestion des données
     description: Opérations CRUD génériques pour tous les modèles de données définis.
+  - name: Historique des données
+    description: Opérations liées à l'historique et au versionnement des données.
+  - name: Gestion des packs
+    description: Opérations liées aux packs de modèles et de données.
+  - name: Analytique et rapports
+    description: Opérations de calcul de KPI et de génération de graphiques.
+  - name: Ressources et fichiers
+    description: Accès aux fichiers et ressources téléversées.
 paths:
 
   /api/model:
     get:
       tags:
-        - Gestion des Modèles
+        - Gestion des modèles
       summary: "Obtenir la définition d'un modèle"
       description: "Récupère la définition d'un modèle de données par son nom."
       security:
@@ -49,7 +57,7 @@ paths:
           description: "Modèle non trouvé."
     post:
       tags:
-        - Gestion des Modèles
+        - Gestion des modèles
       summary: "Créer un nouveau modèle"
       description: "Crée une nouvelle structure de modèle de données. L'utilisateur doit avoir les permissions nécessaires."
       security:
@@ -117,7 +125,7 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
     delete:
         tags:
-          - Gestion des Modèles
+          - Gestion des modèles
         summary: "Supprimer un modèle"
         description: "Supprime un modèle de données et toutes les données associées. Cette action est irréversible."
         security:
@@ -174,7 +182,7 @@ paths:
   /api/models:
     get:
       tags:
-        - Gestion des Modèles
+        - Gestion des modèles
       summary: "Lister tous les modèles"
       description: "Récupère la liste de tous les modèles accessibles pour l'utilisateur."
       security:
@@ -194,10 +202,49 @@ paths:
         '403':
           description: "Permission refusée."
 
+  /api/models/import:
+    post:
+      tags:
+        - Gestion des modèles
+      summary: "Importer des modèles partagés"
+      description: "Importe un ou plusieurs modèles prédéfinis dans l'espace de l'utilisateur."
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: _user
+          in: query
+          required: true
+          description: "Votre nom d'utilisateur pour l'authentification."
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - models
+              properties:
+                models:
+                  type: array
+                  items:
+                    type: string
+                  example: ["product", "order"]
+      responses:
+        '201':
+          description: "Modèles importés avec succès."
+        '400':
+          description: "Données invalides."
+        '401':
+          description: "Non autorisé."
+        '403':
+          description: "Permission refusée."
+
   /api/model/{id}:
     put:
       tags:
-        - Gestion des Modèles
+        - Gestion des modèles
       summary: "Mettre à jour un modèle existant"
       description: "Met à jour la structure d'un modèle de données existant en utilisant son ID."
       security:
@@ -258,11 +305,136 @@ paths:
           description: "Permission refusée pour modifier ce modèle."
         '404':
           description: "Modèle non trouvé."
+
+  /api/model/{modelId}/renameField:
+    patch:
+      tags:
+        - Gestion des modèles
+      summary: "Renommer un champ de modèle"
+      description: "Renomme un champ dans la structure du modèle et met à jour tous les documents associés."
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: _user
+          in: query
+          required: true
+          description: "Votre nom d'utilisateur pour l'authentification."
+          schema:
+            type: string
+        - name: modelId
+          in: path
+          required: true
+          description: "Identifiant du modèle."
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - oldFieldName
+                - newFieldName
+              properties:
+                oldFieldName:
+                  type: string
+                  example: "title"
+                newFieldName:
+                  type: string
+                  example: "heading"
+      responses:
+        '200':
+          description: "Champ renommé avec succès."
+        '400':
+          description: "Paramètres invalides."
+        '401':
+          description: "Non autorisé."
+        '404':
+          description: "Modèle ou champ non trouvé."
+
+  /api/model/search:
+    post:
+      tags:
+        - Gestion des modèles
+      summary: "Rechercher des modèles"
+      description: "Recherche parmi les définitions de modèles existantes par mot-clé."
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: _user
+          in: query
+          required: true
+          description: "Votre nom d'utilisateur pour l'authentification."
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - query
+              properties:
+                query:
+                  type: string
+                  example: "produit"
+      responses:
+        '200':
+          description: "Modèles correspondants trouvés."
+        '400':
+          description: "Requête invalide."
+
+  /api/model/generate:
+    post:
+      tags:
+        - Gestion des modèles
+      summary: "Générer un modèle avec l'IA"
+      description: "Génère ou modifie une structure de modèle de données à partir d'un prompt en langage naturel."
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: _user
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: lang
+          in: query
+          schema:
+            type: string
+            default: 'en'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - prompt
+              properties:
+                prompt:
+                  type: string
+                  example: "Créer un modèle pour gérer une bibliothèque"
+                history:
+                  type: array
+                  items:
+                    type: object
+                existingModel:
+                  type: object
+      responses:
+        '200':
+          description: "Modèle(s) généré(s) avec succès."
+        '400':
+          description: "Prompt manquant ou invalide."
+        '500':
+          description: "Erreur du fournisseur IA."
   # --- Endpoints CRUD génériques ---
   /api/data/search:
     post:
       tags:
-        - Gestion des Données
+        - Gestion des données
       consumes:
         - application/json
       summary: "Rechercher parmi les données"
@@ -336,7 +508,7 @@ paths:
   /api/data/{id}:
     put:
       tags:
-        - Gestion des Données
+        - Gestion des données
       summary: "Mettre à jour un document"
       description: "Met à jour un document existant en utilisant son ID."
       security:
@@ -384,7 +556,7 @@ paths:
           description: "Document non trouvé."
     patch:
       tags:
-        - Gestion des Données
+        - Gestion des données
       summary: "Mettre à jour partiellement un document"
       description: "Met à jour partiellement un document existant en utilisant son ID."
       security:
@@ -434,7 +606,7 @@ paths:
   /api/data/{ids}:
     delete:
       tags:
-        - Gestion des Données
+        - Gestion des données
       summary: "Supprimer des documents par identifiants"
       description: "Supprime un ou plusieurs documents en passant leurs identifiants séparés par des virgules dans l'URL."
       security:
@@ -475,7 +647,7 @@ paths:
   /api/data:
     post:
       tags:
-        - Gestion des Données
+        - Gestion des données
       summary: "Créer un ou plusieurs documents"
       description: "Crée un ou plusieurs nouveaux documents dans un modèle spécifié."
       security:
@@ -515,7 +687,7 @@ paths:
           description: "Non autorisé."
     put:
       tags:
-        - Gestion des Données
+        - Gestion des données
       summary: "Mettre à jour des documents en masse"
       description: "Met à jour un document existant en utilisant son ID."
       security:
@@ -557,7 +729,7 @@ paths:
           description: "Document non trouvé."
     patch:
       tags:
-        - Gestion des Données
+        - Gestion des données
       summary: "Mettre à jour partiellement des documents en masse"
       description: "Met à jour partiellement des documents existants correspondant à un filtre."
       security:
@@ -604,7 +776,7 @@ paths:
           description: "Document non trouvé."
     delete:
       tags:
-        - Gestion des Données
+        - Gestion des données
       summary: "Supprimer un ou plusieurs document(s)"
       description: "Supprime un document de manière permanente en utilisant son ID."
       security:
@@ -642,10 +814,84 @@ paths:
         '404':
           description: "Document non trouvé."
 
+  /api/data/validate:
+    post:
+      tags:
+        - Gestion des données
+      summary: "Valider une donnée en temps réel"
+      description: "Valide les contraintes et l'unicité d'un champ avant soumission."
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: _user
+          in: query
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - model
+                - data
+              properties:
+                model:
+                  type: string
+                data:
+                  type: object
+                contextId:
+                  type: string
+      responses:
+        '200':
+          description: "Donnée valide."
+        '400':
+          description: "Erreur de validation."
+
+  /api/data/check-uniqueness:
+    get:
+      tags:
+        - Gestion des données
+      summary: "Vérifier l'unicité d'une valeur"
+      description: "Vérifie si une valeur donnée existe déjà pour un champ unique."
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: _user
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: model
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: field
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: value
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: user
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: "Statut d'existence retourné."
+
   /api/data/import:
     post:
       tags:
-        - Gestion des Données
+        - Gestion des données
       summary: "Importer des données"
       description: "Importe des données à partir d'un fichier JSON, CSV ou Excel."
       security:
@@ -696,10 +942,64 @@ paths:
         '500':
           description: "Erreur lors de l'importation."
 
+  /api/import/progress/{jobId}:
+    get:
+      tags:
+        - Gestion des données
+      summary: "Suivre la progression de l'importation"
+      description: "Flux SSE transmettant l'avancement d'un travail d'importation."
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: _user
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: jobId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: "Flux SSE de progression."
+          content:
+            text/event-stream:
+              schema:
+                type: string
+
+  /api/import/job/{jobId}:
+    delete:
+      tags:
+        - Gestion des données
+      summary: "Supprimer une tâche d'importation"
+      description: "Supprime le suivi d'une tâche d'importation terminée ou échouée."
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: _user
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: jobId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: "Tâche supprimée."
+        '400':
+          description: "Identifiant invalide."
+        '404':
+          description: "Tâche non trouvée."
+
   /api/data/export:
     post:
       tags:
-        - Gestion des Données
+        - Gestion des données
       summary: "Exporter des données"
       description: "Exporte les données d'un ou plusieurs modèles sous forme de fichier JSON."
       security:
@@ -760,6 +1060,627 @@ paths:
           description: "Non autorisé."
         '500':
           description: "Erreur lors de l'exportation."
+
+  /api/data/dump:
+    post:
+      tags:
+        - Gestion des données
+      summary: "Sauvegarder les données d'un utilisateur"
+      description: "Crée une sauvegarde chiffrée complète des données et modèles de l'utilisateur."
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: _user
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: restoredUser
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: "Sauvegarde créée avec succès."
+        '403':
+          description: "Réservé aux administrateurs."
+
+  /api/data/restore:
+    post:
+      tags:
+        - Gestion des données
+      summary: "Restaurer les données d'un utilisateur"
+      description: "Restaure les données et modèles d'un utilisateur à partir de sa dernière sauvegarde."
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: _user
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: restoredUser
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: "Restauration terminée."
+        '403':
+          description: "Réservé aux administrateurs."
+
+  /api/data/addToPack:
+    post:
+      tags:
+        - Gestion des packs
+      summary: "Ajouter des données à un pack"
+      description: "Associe une sélection de documents à un pack spécifique."
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: _user
+          in: query
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - packName
+                - itemIds
+              properties:
+                packName:
+                  type: string
+                itemIds:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: "Documents ajoutés au pack."
+
+  /api/data/removeFromPack:
+    post:
+      tags:
+        - Gestion des packs
+      summary: "Retirer des données d'un pack"
+      description: "Supprime les documents appartenant à un pack."
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: _user
+          in: query
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - itemIds
+              properties:
+                itemIds:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: "Documents retirés du pack."
+
+  /api/data/history/{modelName}/{recordId}:
+    get:
+      tags:
+        - Historique des données
+      summary: "Consulter l'historique d'un enregistrement"
+      description: "Retourne les révisions et modifications enregistrées pour un document."
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: _user
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: modelName
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: recordId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+        - name: startDate
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: endDate
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: "Historique récupéré."
+        '403':
+          description: "Permission refusée."
+
+  /api/data/history/{modelName}/{recordId}/{version}:
+    get:
+      tags:
+        - Historique des données
+      summary: "Consulter une révision d'un enregistrement"
+      description: "Reconstruit l'état complet du document à une version donnée."
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: _user
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: modelName
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: recordId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: version
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: "Révision reconstituée avec succès."
+        '404':
+          description: "Révision introuvable."
+
+  /api/data/history/{modelName}/{recordId}/revert/{version}:
+    post:
+      tags:
+        - Historique des données
+      summary: "Restaurer une révision d'un enregistrement"
+      description: "Restaure l'état d'un document à une version antérieure et enregistre une nouvelle entrée d'historique."
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: _user
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: modelName
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: recordId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: version
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: "Document restauré avec succès."
+        '400':
+          description: "Paramètres invalides."
+        '404':
+          description: "Document ou révision introuvable."
+
+  /api/packs:
+    get:
+      tags:
+        - Gestion des packs
+      summary: "Lister les packs"
+      description: "Récupère les packs disponibles publiquement ou ceux de l'utilisateur."
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: _user
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: user
+          in: query
+          schema:
+            type: string
+        - name: sortBy
+          in: query
+          schema:
+            type: string
+            default: '_updatedAt'
+        - name: order
+          in: query
+          schema:
+            type: integer
+            default: -1
+      responses:
+        '200':
+          description: "Liste des packs."
+
+  /api/packs/{id}:
+    get:
+      tags:
+        - Gestion des packs
+      summary: "Obtenir les détails d'un pack"
+      description: "Récupère la définition complète et les données d'un pack."
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: _user
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: "Détails du pack."
+        '404':
+          description: "Pack non trouvé."
+    patch:
+      tags:
+        - Gestion des packs
+      summary: "Mettre à jour un pack"
+      description: "Met à jour les paramètres d'un pack existant (par exemple visibilité privée/publique)."
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: _user
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - private
+              properties:
+                private:
+                  type: boolean
+      responses:
+        '200':
+          description: "Pack mis à jour."
+
+  /api/packs/{packName}:
+    delete:
+      tags:
+        - Gestion des packs
+      summary: "Supprimer les données d'un pack"
+      description: "Supprime les données associées à un pack pour un modèle spécifique."
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: _user
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: packName
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: model
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: "Données du pack supprimées."
+
+  /api/packs/{id}/install:
+    post:
+      tags:
+        - Gestion des packs
+      summary: "Installer un pack par identifiant"
+      description: "Installe les modèles et jeux de données d'un pack existant."
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: _user
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: lang
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: "Pack installé avec succès."
+        '400':
+          description: "Erreur pendant l'installation."
+
+  /api/packs/install:
+    post:
+      tags:
+        - Gestion des packs
+      summary: "Installer un pack personnalisé"
+      description: "Installe un pack à partir d'un objet JSON direct ou d'un nom de pack."
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: _user
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: lang
+          in: query
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                packName:
+                  type: string
+                packData:
+                  type: object
+      responses:
+        '200':
+          description: "Pack installé avec succès."
+
+  /api/kpis/calculate/{id}:
+    get:
+      tags:
+        - Analytique et rapports
+      summary: "Calculer la valeur d'un KPI"
+      description: "Calcule la valeur numérique actuelle d'un KPI selon sa formule et son filtre."
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: _user
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: "Valeur calculée avec succès."
+        '400':
+          description: "Identifiant invalide."
+        '404':
+          description: "Définition du KPI introuvable."
+
+  /api/charts/aggregate:
+    post:
+      tags:
+        - Analytique et rapports
+      summary: "Agréger les données d'un graphique"
+      description: "Agrège les données pour la visualisation en barres, lignes, camemberts ou beignets."
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: _user
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: sort
+          in: query
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - model
+                - type
+              properties:
+                model:
+                  type: string
+                type:
+                  type: string
+                  enum: [bar, line, pie, doughnut]
+                xAxis:
+                  type: string
+                yAxis:
+                  type: string
+                groupBy:
+                  type: string
+                aggregationType:
+                  type: string
+                  enum: [count, sum, avg, min, max, value, median]
+                groupByLabelField:
+                  type: string
+                filter:
+                  type: object
+      responses:
+        '200':
+          description: "Données agrégées retournées."
+        '400':
+          description: "Paramètres de graphique invalides."
+
+  /resources/{guid}:
+    get:
+      tags:
+        - Ressources et fichiers
+      summary: "Obtenir une ressource de fichier"
+      description: "Télécharge ou affiche un fichier privé sécurisé par son GUID."
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: _user
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: guid
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: "Flux binaire du fichier."
+        '403':
+          description: "Accès refusé."
+        '404':
+          description: "Fichier non trouvé."
+
+  /api/alerts/subscribe:
+    get:
+      tags:
+        - Gestion des données
+      summary: "S'abonner aux alertes en temps réel"
+      description: "Établit un canal Server-Sent Events (SSE) pour recevoir les alertes planifiées."
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: _user
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: "Flux SSE établi."
+          content:
+            text/event-stream:
+              schema:
+                type: string
+
+  /api/demo/initialize:
+    post:
+      tags:
+        - Gestion des données
+      summary: "Initialiser un compte démo"
+      description: "Réinitialise l'environnement de démo avec un profil prédéfini de modèles."
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: _user
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: lang
+          in: query
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                profile:
+                  type: string
+                  example: "developer"
+                packs:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: "Environnement démo initialisé."
+        '403':
+          description: "Action réservée aux comptes démo."
+
+  /api/magnets:
+    post:
+      tags:
+        - Gestion des données
+      summary: "Créer un lien magnet public"
+      description: "Crée un groupe partagé de modèles et données accessible publiquement via UUID."
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: _user
+          in: query
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+                - modelNames
+              properties:
+                name:
+                  type: string
+                description:
+                  type: string
+                modelNames:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '201':
+          description: "Lien magnet créé avec succès."
+        '400':
+          description: "Paramètres manquants ou invalides."
 components:
   securitySchemes:
     BearerAuth:
