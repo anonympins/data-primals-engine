@@ -135,7 +135,7 @@
     "tinycolor2": "^1.6.0",
     "uniqid": "^5.4.0",
     "vitest": "3.2.7",
-    "yaml": "2.8.3",
+    "yaml": "2.8.3"
   },
   "peerDependencies": {
     "@langchain/anthropic": "^0.3.33",
