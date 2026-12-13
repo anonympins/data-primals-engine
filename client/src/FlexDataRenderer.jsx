@@ -3,6 +3,7 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import { useTranslation } from 'react-i18next';
 import {FaCheckSquare, FaCopy, FaExternalLinkAlt, FaImage, FaRegSquare} from 'react-icons/fa';
+import Markdown from 'react-markdown';
 import './FlexDataRenderer.scss';
 import {useModelContext} from "./contexts/ModelContext.jsx";
 import RelationValue from "./RelationValue.jsx";
@@ -136,6 +137,12 @@ const FlexDataRenderer = ({ value, fieldDefinition,data }) => {
             return t(value.value, '') || value.key || (typeof(value) === 'string' ? value : '');
         }
         if (field.type === 'richtext') {
+            if (field.format === 'markdown') {
+                return <div className="rte-value"><Markdown>{value}</Markdown></div>;
+            }
+            if (field.format === 'text') {
+                return <div className="rte-value ws-pre-line">{value}</div>;
+            }
             return <div className="rte-value"
                      dangerouslySetInnerHTML={{__html: value}}></div>
         }
