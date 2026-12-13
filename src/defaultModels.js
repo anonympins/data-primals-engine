@@ -238,6 +238,17 @@ export const defaultModels = {
             { name: "value", type: "string", anonymized: true, hiddenable: true }
         ]
     },
+    environment: {
+        name: "environment",
+        "icon": "FaLayerGroup",
+        description: "Définit les environnements applicatifs (ex: production, staging, development, test).",
+        "tags": ["system", "configuration"],
+        fields: [
+            { name: "name", type: "string", required: true, unique: true, asMain: true, hint: "Nom unique de l'environnement" },
+            { name: "color", type: "color", hint: "Couleur distinctive de l'environnement" },
+            { name: "description", type: "string_t", hint: "Description facultative" }
+        ]
+    },
     webpage: {
         name: 'webpage',
         "icon": "FaFileAlt",

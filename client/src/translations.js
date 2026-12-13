@@ -3,6 +3,13 @@ export const websiteTranslations = {
     fr: {
         translation: {
             "dashboards.addKpi": "Ajouter un indicateur KPI",
+            "field._env": "Environnement",
+            "_env": "Environnement",
+            "env.all": "Tous",
+            "env.production": "Production",
+            "env.staging": "Staging",
+            "env.development": "Développement",
+            "env.test": "Test",
 
             "field.geolocation": "Géolocalisation",
             "time.minute": "Minute",
@@ -661,6 +668,13 @@ export const websiteTranslations = {
     en: {
         translation: {
             "field.geolocation": "Geolocation",
+            "field._env": "Environment",
+            "_env": "Environment",
+            "env.all": "All",
+            "env.production": "Production",
+            "env.staging": "Staging",
+            "env.development": "Development",
+            "env.test": "Test",
             "time.minute":"Minute",
             "time.hour":"Hour",
             "time.day":"Day",

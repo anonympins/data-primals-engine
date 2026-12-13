@@ -321,6 +321,7 @@ export const DataEditor = forwardRef(function MyDataEditor({
             }
             return acc;
         }, {});
+        t['_env'] = formData._env || 'production';
         setFormData(t)
         setRecord(null)
         e.preventDefault()
@@ -372,6 +373,21 @@ export const DataEditor = forwardRef(function MyDataEditor({
                             {inputElement}</>
                     ) : null; // Ne rien afficher si la condition n'est pas remplie
                 })}
+                <div className="flex flex-mini-gap">
+                    <label htmlFor="_env">{t('field._env', 'Environnement')}</label>
+                </div>
+                <SelectField
+                    id="_env"
+                    name="_env"
+                    value={formData._env || 'production'}
+                    onChange={(opt) => handleChange({ name: '_env', value: opt?.value || opt })}
+                    items={[
+                        { label: t('env.production', 'Production'), value: 'production' },
+                        { label: t('env.staging', 'Staging'), value: 'staging' },
+                        { label: t('env.development', 'Développement'), value: 'development' },
+                        { label: t('env.test', 'Test'), value: 'test' }
+                    ]}
+                />
                 <div className="flex flex-centered">
                     <Button type="button" onClick={handleSubmit} disabled={isLoading}><Trans i18nKey="btns.save">Enregistrer</Trans></Button>
                     {onCancel && <Button type="button" className="btn-secondary" onClick={onCancel}><Trans i18nKey="btns.cancel">Annuler</Trans></Button>}

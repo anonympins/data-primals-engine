@@ -775,6 +775,18 @@ export const insertData = async (modelName, data, files, user, triggerWorkflow =
         // --- Insertion via pushDataUnsecure (inchangée) ---
         insertedIds = await pushDataUnsecure(data, modelName, user, files);
 
+        // Préservation de l'environnement _env transmis dans _data
+        const ids = insertedIds.map(id => new ObjectId(id));
+        if (Array.isArray(data)) {
+            for (let idx = 0; idx < data.length; idx++) {
+                if (data[idx]?._env && ids[idx]) {
+                    await collection.updateOne({ _id: ids[idx] }, { $set: { _env: data[idx]._env } });
+                }
+            }
+        } else if (data?._env && ids.length > 0) {
+            await collection.updateMany({ _id: { $in: ids } }, { $set: { _env: data._env } });
+        }
+
         // Check if pushDataUnsecure actually returned IDs
         if (!insertedIds || insertedIds.length === 0) {
             logger.warn(`[insertData] pushDataUnsecure did not return inserted IDs for model ${modelName}.`);
@@ -1996,7 +2008,7 @@ export const searchData = async (query, user) => {
         sortObj = {};
         sort.split(',').forEach(s => {
             const v = s.split(':');
-            sortObj[v[0] || s] = v[1] === 'DESC' ? -1 : 1;
+            sortObj[v[0] || s] = (v[1] === 'DESC' || v[1] === '-1') ? -1 : 1;
         });
     }
 
@@ -2378,13 +2390,16 @@ export const searchData = async (query, user) => {
             }
         }
 
+        const activeEnv = env !== undefined ? env : (query.filter && typeof query.filter._env === 'string' ? query.filter._env : undefined);
         let envMatchStage;
-        if (env === 'production') {
+        if (activeEnv === 'all' || activeEnv === '*') {
+            envMatchStage = {$match: {}};
+        } else if (activeEnv === 'production') {
             envMatchStage = {$match: {$or: [{'_env': 'production'}, {'_env': {$exists: false}}]}};
-        } else if (env) {
-            envMatchStage = {$match: {'_env': env}};
+        } else if (activeEnv) {
+            envMatchStage = {$match: {'_env': activeEnv}};
         } else {
-            envMatchStage = {$match: {'_env': {$exists: false}}};
+            envMatchStage = {$match: {}};
         }
 
         return pipelines.concat(
