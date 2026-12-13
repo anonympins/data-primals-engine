@@ -88,7 +88,22 @@ export const generateModelViaAI = async (llm, lang, txt, history, existingModels
                         file
                             pour gérer les documents 
                         calculated
-                            pour gérer les champs calculés (utile pour l'utilisateur)
+                            pour gérer les champs calculés dynamiquement via les pipelines MongoDB.
+                            La propriété obligatoire est 'calculation' avec la structure :
+                            {
+                                "pipeline": {
+                                    "lookups": [ // optionnel, si calcul basé sur un champ relation
+                                        { "localField": "nomChampRelation", "foreignModel": "nomModeleLie", "as": "aliasDocLie", "isMultiple": false }
+                                    ],
+                                    "addFields": {
+                                        "nomValeurCalculee": { "<operateurMongo>": ["$champ1", "$champ2"] }
+                                    }
+                                },
+                                "final": "nomValeurCalculee"
+                            }
+                            Opérateurs MongoDB autorisés dans 'addFields' : $add, $subtract, $multiply, $divide, $concat, $cond, $ifNull, $round, $year, $dateDiff, etc.
+                            Exemple de calcul local : { "name": "totalPrice", "type": "calculated", "hint": "Prix total TTC", "calculation": { "pipeline": { "addFields": { "computedTotal": { "$multiply": ["$unitPrice", "$quantity"] } } }, "final": "computedTotal" } }
+                            Exemple avec relation : { "name": "authorFullName", "type": "calculated", "hint": "Nom complet de l'auteur", "calculation": { "pipeline": { "lookups": [{ "localField": "author", "foreignModel": "author", "as": "authorDoc", "isMultiple": false }], "addFields": { "computedAuthorName": { "$concat": ["$authorDoc.firstName", " ", "$authorDoc.lastName"] } } }, "final": "computedAuthorName" } }
                         model (nom du modele choisi), 
                         
                         cronSchedule 

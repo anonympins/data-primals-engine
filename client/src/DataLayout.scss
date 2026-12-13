@@ -1,5 +1,59 @@
 
 
+/* toolbar */
+.datalayout-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px;
+  flex-wrap: wrap;
+
+  .toolbar-btn,
+  .btn.toolbar-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    background-color: #ffffff;
+    background-image: none;
+    color: #1e293b;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.25;
+    cursor: pointer;
+    transition: background-color 0.15s ease-in-out, border-color 0.15s ease-in-out, color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    height: 32px;
+    box-sizing: border-box;
+
+    &:hover:not(:disabled) {
+      background-color: #f8fafc;
+      border-color: #94a3b8;
+      color: #0f172a;
+    }
+
+    &:active:not(:disabled),
+    &.active {
+      background-color: #e2e8f0;
+      border-color: #94a3b8;
+      color: #0f172a;
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    svg {
+      color: #475569;
+    }
+  }
+}
+
 /* website*/
 .datalayout {
   padding: 0;

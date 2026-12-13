@@ -11,6 +11,7 @@ import {EditorContent, EditorProvider, ReactNodeViewRenderer, useCurrentEditor, 
 import StarterKit from '@tiptap/starter-kit'
 import {
     FaBold,
+    FaEye,
     FaCode,
     FaHeading,
     FaItalic, FaLine, FaListOl,
@@ -19,8 +20,10 @@ import {
     FaRemoveFormat, FaRulerHorizontal,
     FaStrikethrough, FaTrash, FaUndo
 } from "react-icons/fa";
-import React, {useEffect, useState} from "react";
+import React, {useEffect, useRef, useState} from "react";
 import {FaFileLines} from "react-icons/fa6";
+import Markdown from "react-markdown";
+import {useTranslation} from "react-i18next";
 
 // load all languages with "all" or common languages with "common"
 import { all, createLowlight } from 'lowlight'
@@ -380,8 +383,117 @@ const extensions = [
     }),
 ]
 
+export const MarkdownRTE = ({ name, field, value, onChange, help, ...rest }) => {
+    const { t } = useTranslation();
+    const [showPreview, setShowPreview] = useState(false);
+    const textareaRef = useRef(null);
+
+    const insertSyntax = (before, after = '') => {
+        if (!textareaRef.current) return;
+        const textarea = textareaRef.current;
+        const start = textarea.selectionStart;
+        const end = textarea.selectionEnd;
+        const currentVal = value || '';
+        const selected = currentVal.substring(start, end);
+        const replacement = `${before}${selected}${after}`;
+        const newVal = currentVal.substring(0, start) + replacement + currentVal.substring(end);
+        onChange?.({ name: field?.name || name, value: newVal });
+        setTimeout(() => {
+            textarea.focus();
+            const cursorPos = selected ? start + replacement.length : start + before.length;
+            textarea.setSelectionRange(cursorPos, cursorPos);
+        }, 0);
+    };
+
+    return (
+        <>
+            {help && <div className="flex help">{help}</div>}
+            <div className="rte rte-markdown">
+                <div className="control-group">
+                    <div className="flex flex-centered">
+                        <button type="button" tabIndex={-1} onClick={() => insertSyntax('**', '**')} title={t('markdown.bold', 'Gras')}>
+                            <FaBold />
+                        </button>
+                        <button type="button" tabIndex={-1} onClick={() => insertSyntax('*', '*')} title={t('markdown.italic', 'Italique')}>
+                            <FaItalic />
+                        </button>
+                        <button type="button" tabIndex={-1} onClick={() => insertSyntax('~~', '~~')} title={t('markdown.strike', 'Barré')}>
+                            <FaStrikethrough />
+                        </button>
+                        <button type="button" tabIndex={-1} onClick={() => insertSyntax('`', '`')} title={t('markdown.code', 'Code')}>
+                            <FaCode />
+                        </button>
+                        <button type="button" tabIndex={-1} onClick={() => insertSyntax('# ')} title={t('markdown.h1', 'Titre 1')}>
+                            <FaHeading />1
+                        </button>
+                        <button type="button" tabIndex={-1} onClick={() => insertSyntax('## ')} title={t('markdown.h2', 'Titre 2')}>
+                            <FaHeading />2
+                        </button>
+                        <button type="button" tabIndex={-1} onClick={() => insertSyntax('### ')} title={t('markdown.h3', 'Titre 3')}>
+                            <FaHeading />3
+                        </button>
+                        <button type="button" tabIndex={-1} onClick={() => insertSyntax('- ')} title={t('markdown.bulletList', 'Liste à puces')}>
+                            <FaListUl />
+                        </button>
+                        <button type="button" tabIndex={-1} onClick={() => insertSyntax('1. ')} title={t('markdown.orderedList', 'Liste numérotée')}>
+                            <FaListOl />
+                        </button>
+                        <button type="button" tabIndex={-1} onClick={() => insertSyntax('> ')} title={t('markdown.blockquote', 'Citation')}>
+                            <FaQuoteLeft />
+                        </button>
+                        <button
+                            type="button"
+                            tabIndex={-1}
+                            onClick={() => setShowPreview(!showPreview)}
+                            className={showPreview ? 'is-active' : ''}
+                            title={t('markdown.preview', 'Aperçu')}
+                        >
+                            <FaEye />
+                        </button>
+                    </div>
+                </div>
+                {showPreview ? (
+                    <div className="rte-value markdown-preview p-2">
+                        <Markdown>{value || ''}</Markdown>
+                    </div>
+                ) : (
+                    <textarea
+                        ref={textareaRef}
+                        id={field?.name || name}
+                        name={field?.name || name}
+                        value={value || ''}
+                        onChange={(e) => onChange?.({ name: field?.name || name, value: e.target.value })}
+                        rows={8}
+                        {...rest}
+                    />
+                )}
+            </div>
+        </>
+    );
+};
 
 export const RTE = ({name, field, value, onChange, help, ...rest}) => {
+    if (field?.format === 'text') {
+        return (
+            <>
+                {help && <div className="flex help">{help}</div>}
+                <div className="rte rte-text">
+                    <textarea
+                        id={field?.name || name}
+                        name={field?.name || name}
+                        value={value || ''}
+                        onChange={(e) => onChange?.({ name: field?.name || name, value: e.target.value })}
+                        rows={8}
+                        {...rest}
+                    />
+                </div>
+            </>
+        );
+    }
+
+    if (field?.format === 'markdown') {
+        return <MarkdownRTE name={name} field={field} value={value} onChange={onChange} help={help} {...rest} />;
+    }
 
     const [showSource, setShowSource] = useState(false);
     const editor = useEditor({

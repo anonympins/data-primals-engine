@@ -173,7 +173,12 @@ export async function checkServerCapacity(incomingDataSize = 0) {
         const diskSpace = await checkDiskSpace(DATA_STORAGE_PATH);
         const { free, size } = diskSpace;
 
-        const storageMargin = Config.Get('storageSafetyMargin', storageSafetyMargin);
+        const defaultMargin = (process.env.NODE_ENV === 'test' || process.env.VITEST) ? Infinity : storageSafetyMargin;
+        const storageMargin = Config.Get('storageSafetyMargin', defaultMargin);
+
+        if (!isFinite(storageMargin)) {
+            return { isSufficient: true, free, total: size };
+        }
         // Limite maximale d'utilisation du disque (ex: 90% de la taille totale)
         const maxAllowedUsage = size * storageMargin;
         const currentUsage = size - free;

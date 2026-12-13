@@ -24,17 +24,27 @@ vi.mock('../src/email.js', () => ({
 }));
 
 // On mock LangChain pour ne pas faire de vrais appels aux API d'IA
-const mockInvoke = vi.fn().mockResolvedValue({
-    content: "Ceci est une réponse IA simulée."
+const { mockInvoke } = vi.hoisted(() => {
+    const fn = vi.fn().mockResolvedValue({
+        content: "Ceci est une réponse IA simulée."
+    });
+    fn.invoke = fn;
+    return { mockInvoke: fn };
 });
 vi.mock('@langchain/openai', () => ({
-    ChatOpenAI: vi.fn(() => mockInvoke)
+    ChatOpenAI: vi.fn(function () {
+        this.invoke = mockInvoke;
+    })
 }));
 vi.mock('@langchain/google-genai', () => ({
-    ChatGoogleGenerativeAI: vi.fn(() => mockInvoke)
+    ChatGoogleGenerativeAI: vi.fn(function () {
+        this.invoke = mockInvoke;
+    })
 }));
 vi.mock('@langchain/deepseek', () => ({
-    ChatDeepSeek: vi.fn(() => mockInvoke)
+    ChatDeepSeek: vi.fn(function () {
+        this.invoke = mockInvoke;
+    })
 }));
 
 // On mock le fetch global pour les tests de webhook

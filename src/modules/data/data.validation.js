@@ -165,6 +165,9 @@ export const validateField = (field) => {
         else if (['string_t', 'string'].includes(field.type)) {
             allowedFieldTest(['maxlength', 'multiline', 'mask', 'replacement']);
         }
+        else if (['richtext', 'richtext_t'].includes(field.type)) {
+            allowedFieldTest(['maxlength', 'format']);
+        }
         else
             allowedFieldTest(['maxlength']);
         if (field.maxlength !== undefined && typeof field.maxlength !== 'number') {
@@ -178,6 +181,12 @@ export const validateField = (field) => {
         }
         if (field.mask && !field.replacement) {
             throw new Error(i18n.t('api.validate.missingField', "L'attribut 'replacement' est requis quand 'mask' est défini."));
+        }
+        if (field.format !== undefined && typeof field.format !== 'string') {
+            throw new Error(i18n.t('api.validate.fieldString', "Le champ '{{0}}' doit être une chaîne de caractères.", ["format"]));
+        }
+        if (field.format !== undefined && !['html', 'text', 'markdown'].includes(field.format)) {
+            throw new Error(i18n.t('api.validate.unknowField', `Propriété(s) non reconnue(s): '{{0}}' pour le champ '{{1}}'`, [field.format, field.name]));
         }
         break;
     case 'model':

@@ -12,13 +12,14 @@ import {Event} from "../../src/events.js";
 import {
     FaBook,
     FaBoxOpen, FaDatabase, FaProjectDiagram,
+    FaLayerGroup, FaChevronDown,
     FaEye, FaFileImport,
     FaFilter, FaInfo, FaPlus,
 } from "react-icons/fa";
 import {getDefaultForType, getUserHash, getUserId} from "../../src/data.js";
 import {Trans, useTranslation} from "react-i18next";
 
-import {getObjectHash} from "../../src/core.js";
+import {getObjectHash, isLightColor} from "../../src/core.js";
 import Button from "./Button.jsx";
 import {useAuthContext} from "./contexts/AuthContext.jsx";
 import APIInfo from "./APIInfo.jsx";
@@ -113,6 +114,8 @@ function DataLayout({refreshUI}, ref) {
     const { addCommand, undo, redo, canUndo, canRedo, setManagerContext } = useCommand();
     const { triggerTutorialCheck } = useTutorials();
     const { t, i18n } = useTranslation(); 
+    const { me } = useAuthContext();
+    const { addNotification } = useNotificationContext();
 
     // Informe le CommandManager de la fonction setCheckedItems actuelle.
     useEffect(() => {
@@ -127,6 +130,9 @@ function DataLayout({refreshUI}, ref) {
     const [viewsByModel, setViewsByModel] = useLocalStorage('dataLayout_viewsByModel', {});
 
     const [filterValues, setFilterValues] = useState({});
+    const [selectedEnvs, setSelectedEnvs] = useState([]);
+    const [isEnvDropdownOpen, setEnvDropdownOpen] = useState(false);
+    const envDropdownContainerRef = useRef(null);
     const { dataByModel, paginatedDataByModel,
         setRelationFilters, setSelectedModel, selectedModel,
         setFilteredDatasToLoad,
@@ -135,11 +141,50 @@ function DataLayout({refreshUI}, ref) {
         datasToLoad,
         setDatasToLoad,page, setPage, countByModel, relationIds,
         pagedFilters, pagedSort,
+        setPagedFilters,
         elementsPerPage,
         setRelations,
         generatedModels,
         models
     } = useModelContext(); // Utilisez le contexte
+
+    // Récupération dynamique des environnements configurés dans la base
+    const { data: customEnvs } = useQuery(
+        ['environmentsList', me?.username],
+        () => fetch('/api/data/search?_user=' + encodeURIComponent(getUserId(me)), {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ model: 'environment', limit: 20 })
+        }).then(res => res.json()),
+        {
+            select: (res) => res?.data || [],
+            enabled: !!me
+        }
+    );
+
+    const availableEnvironments = useMemo(() => {
+        const defaults = [
+            { name: 'production', color: '#16a34a' },
+            { name: 'staging', color: '#f59e0b' },
+            { name: 'development', color: '#2563eb' },
+            { name: 'test', color: '#9333ea' }
+        ];
+        if (!customEnvs || customEnvs.length === 0) return defaults;
+        const envMap = new Map();
+        [...defaults, ...customEnvs].forEach(e => envMap.set(e.name, { name: e.name, color: e.color || '#64748b' }));
+        return Array.from(envMap.values());
+    }, [customEnvs]);
+
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (envDropdownContainerRef.current && !envDropdownContainerRef.current.contains(event.target)) {
+                setEnvDropdownOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
 
     // New query to fetch archived data when `showArchived` is true
     const { data: archivedData, isLoading: isLoadingArchived } = useQuery(
@@ -356,6 +401,9 @@ function DataLayout({refreshUI}, ref) {
                     isArchiveLoading={isLoadingArchived}
                     archivedData={archivedData}
                     queryClient={queryClient}
+                    availableEnvironments={availableEnvironments}
+                    selectedEnvs={selectedEnvs}
+                    onToggleEnv={handleToggleEnv}
                 />
         }
     };
@@ -435,10 +483,6 @@ function DataLayout({refreshUI}, ref) {
         //queryClient.invalidateQueries(['api/data', model.name, 'page', page]);
     }
 
-    const { me } = useAuthContext();
-
-    const { addNotification } = useNotificationContext();
-
     const insertOrUpdateApiCall = useCallback((variables) => {
         const { record, apiCallParams: { formData, formRef } } = variables;
         const method = record ? 'PUT' : 'POST'; // Determine method based on record
@@ -476,6 +520,31 @@ function DataLayout({refreshUI}, ref) {
             throw error; // Propage l'erreur pour que le CommandManager la gère
         }
     }, [lang, me, selectedModel]);
+
+    const handleToggleEnv = (envName) => {
+        const updated = selectedEnvs.includes(envName)
+            ? selectedEnvs.filter(e => e !== envName)
+            : [...selectedEnvs, envName];
+        setSelectedEnvs(updated);
+        if (selectedModel?.name) {
+            setPagedFilters(prev => {
+                const nextModelFilters = { ...(prev[selectedModel.name] || {}) };
+                if (updated.length === 0) {
+                    delete nextModelFilters._env;
+                } else if (updated.length === 1) {
+                    nextModelFilters._env = updated[0];
+                } else {
+                    nextModelFilters._env = { $in: updated };
+                }
+                return {
+                    ...prev,
+                    [selectedModel.name]: nextModelFilters
+                };
+            });
+            setPage(1);
+            queryClient.invalidateQueries(['api/data', selectedModel.name]);
+        }
+    };
 
     // La mutation react-query qui gère l'appel API et la logique post-succès.
     const { mutate: insertOrUpdateMutation, isLoading } = useMutation(insertOrUpdateApiCall, {
@@ -665,6 +734,7 @@ function DataLayout({refreshUI}, ref) {
                 }
                 return acc;
             }, {}) : [];
+            t['_env'] = 'production';
             setFormData(t)
         }
         setEditionMode(false);
@@ -755,12 +825,12 @@ function DataLayout({refreshUI}, ref) {
                     isOpen={isTourOpen}
                     onClose={closeTour}
                 />)}</>
-            <div className="flex mg-1">
+            <div className="datalayout-toolbar">
 
                 <Button data-tooltip-place={'bottom'} data-tooltip-id={"tooltipField"} data-tooltip-html={t('dashboards.title')} onClick={() => {
                     nav('/user/'+getUserHash(me)+'/dashboards');
-                }}><FaEye /></Button>
-                <Button data-tooltip-place={'bottom'} data-tooltip-id={"tooltipField"} data-tooltip-html={t('views.workflow', 'Workflow')}  onClick={() => setWorkflowListModalOpen(true)} className={currentView === 'workflow' ? 'active' : ''}>
+                }} className="toolbar-btn"><FaEye /></Button>
+                <Button data-tooltip-place={'bottom'} data-tooltip-id={"tooltipField"} data-tooltip-html={t('views.workflow', 'Workflow')}  onClick={() => setWorkflowListModalOpen(true)} className={`toolbar-btn ${currentView === 'workflow' ? 'active' : ''}`}>
                     <FaProjectDiagram />
                 </Button>
                 {<ViewSwitcher
@@ -769,26 +839,127 @@ function DataLayout({refreshUI}, ref) {
                     configuredViews={configuredViews}
                     onConfigureView={handleConfigureCurrentView}
                 />}
-                <div className="flex items-center gap-1 p-1 bg-gray-200 rounded-md">
-                    <Button data-tooltip-place={'bottom'} onClick={undo} disabled={!canUndo} data-tooltip-id={"tooltipField"} data-tooltip-html={t('btns.undo', 'Annuler')}>
-                        <FaUndo />
-                    </Button>
-                    <Button data-tooltip-place={'bottom'} onClick={redo} disabled={!canRedo} data-tooltip-id={"tooltipField"} data-tooltip-html={t('btns.redo', 'Rétablir')}>
-                        <FaRedo />
-                    </Button>
+                <Button data-tooltip-place={'bottom'} onClick={undo} disabled={!canUndo} data-tooltip-id={"tooltipField"} data-tooltip-html={t('btns.undo', 'Annuler')} className="toolbar-btn">
+                    <FaUndo />
+                </Button>
+                <Button data-tooltip-place={'bottom'} onClick={redo} disabled={!canRedo} data-tooltip-id={"tooltipField"} data-tooltip-html={t('btns.redo', 'Rétablir')} className="toolbar-btn">
+                    <FaRedo />
+                </Button>
+                <div className="relative" ref={envDropdownContainerRef}>
+                    <button
+                        type="button"
+                        onClick={() => setEnvDropdownOpen(prev => !prev)}
+                        className="toolbar-btn"
+                        title={t('environments.filter', 'Filtrer par environnement')}
+                        aria-haspopup="listbox"
+                        aria-expanded={isEnvDropdownOpen}
+                    >
+                        <FaLayerGroup className="text-slate-600" />
+                        {selectedEnvs.length === 0 ? (
+                            <span className="text-slate-800 font-semibold">{t('environments.all', 'Tous les environnements')}</span>
+                        ) : (
+                            <div className="flex items-center gap-1">
+                                {selectedEnvs.map(envName => {
+                                    const envObj = availableEnvironments.find(e => e.name === envName);
+                                    const color = envObj?.color || '#64748b';
+                                    const badgeTextColor = isLightColor(color) ? '#0f172a' : '#ffffff';
+                                    return (
+                                        <span
+                                            key={envName}
+                                            className="px-1.5 py-0.5 rounded text-[10px] font-bold shadow-xs"
+                                            style={{ backgroundColor: color, color: badgeTextColor }}
+                                        >
+                                            {envName}
+                                        </span>
+                                    );
+                                })}
+                            </div>
+                        )}
+                        <FaChevronDown className="text-slate-500 text-[10px] ml-1" />
+                    </button>
+
+                    {isEnvDropdownOpen && (
+                        <div
+                            role="listbox"
+                            className="absolute left-0 top-full mt-1 w-56 bg-white border border-gray-200 rounded-md shadow-lg z-50 p-1 flex flex-col gap-1"
+                        >
+                            <div className="flex items-center justify-between px-2 py-1 text-[11px] font-semibold text-gray-500 border-b border-gray-100">
+                                <span>{t('environments.title', 'Environnements')}</span>
+                                {selectedEnvs.length > 0 && (
+                                    <button
+                                        type="button"
+                                        className="text-blue-600 hover:underline"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            setSelectedEnvs([]);
+                                            if (selectedModel?.name) {
+                                                setPagedFilters(prev => {
+                                                    const nextModelFilters = { ...(prev[selectedModel.name] || {}) };
+                                                    delete nextModelFilters._env;
+                                                    return {
+                                                        ...prev,
+                                                        [selectedModel.name]: nextModelFilters
+                                                    };
+                                                });
+                                                setPage(1);
+                                                queryClient.invalidateQueries(['api/data', selectedModel.name]);
+                                            }
+                                        }}
+                                    >
+                                        {t('environments.reset', 'Tous')}
+                                    </button>
+                                )}
+                            </div>
+                            <div className="max-h-60 overflow-y-auto flex flex-col gap-1 py-1">
+                                {availableEnvironments.map(envItem => {
+                                    const isChecked = selectedEnvs.includes(envItem.name);
+                                    const badgeTextColor = isLightColor(envItem.color) ? '#0f172a' : '#ffffff';
+                                    return (
+                                        <label
+                                            key={envItem.name}
+                                            role="option"
+                                            aria-selected={isChecked}
+                                            className="flex items-center gap-2 px-2 py-1.5 rounded text-xs cursor-pointer hover:bg-gray-50 transition-colors"
+                                        >
+                                            <input
+                                                type="checkbox"
+                                                checked={isChecked}
+                                                onChange={() => handleToggleEnv(envItem.name)}
+                                                style={{ accentColor: envItem.color }}
+                                                className="cursor-pointer"
+                                            />
+                                            <span
+                                                className="w-2.5 h-2.5 rounded-full flex-shrink-0"
+                                                style={{ backgroundColor: envItem.color }}
+                                            />
+                                            <span className="flex-1 font-medium text-gray-700">{envItem.name}</span>
+                                            {isChecked && (
+                                                <span
+                                                    className="text-[10px] px-1 py-0.2 rounded font-semibold"
+                                                    style={{ backgroundColor: envItem.color, color: badgeTextColor }}
+                                                >
+                                                    ✓
+                                                </span>
+                                            )}
+                                        </label>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    )}
                 </div>
                 <Button  data-tooltip-place={'bottom'} data-tooltip-id={"tooltipField"} data-tooltip-html={t('btns.importModels')} onClick={() => {
                     setImportModalVisible(true);
-                }} className="btn tourStep-import-model"><FaFileImport/><span className={"no-mobile-text"}> <Trans
+                }} className="toolbar-btn tourStep-import-model"><FaFileImport/><span className={"no-mobile-text"}> <Trans
                     i18nKey="btns.importModels">Modèles</Trans></span></Button>
-                {isS3Configured && (<Button data-tooltip-place={'bottom'} data-tooltip-id={"tooltipField"} data-tooltip-html={t('btns.backup')}  onClick={handleBackup}><FaDatabase/></Button>)}
-                <Button data-tooltip-place={'bottom'} data-tooltip-id={"tooltipField"} data-tooltip-html={t('backup.s3config.configure')} onClick={() => setS3ConfigOpen(true)}><FaWrench /></Button>
+                {isS3Configured && (<Button data-tooltip-place={'bottom'} data-tooltip-id={"tooltipField"} data-tooltip-html={t('btns.backup')} onClick={handleBackup} className="toolbar-btn"><FaDatabase/></Button>)}
+                <Button data-tooltip-place={'bottom'} data-tooltip-id={"tooltipField"} data-tooltip-html={t('backup.s3config.configure')} onClick={() => setS3ConfigOpen(true)} className="toolbar-btn"><FaWrench /></Button>
 
                 <Button data-tooltip-place={'bottom'} data-tooltip-id={"tooltipField"} data-tooltip-html={t('btns.importPacks')} onClick={() => {
                     setShowPackGallery(true);
-                }} className="btn tourStep-import-pack"><FaBoxOpen/><span className={"no-mobile-text"}><Trans
+                }} className="toolbar-btn tourStep-import-pack"><FaBoxOpen/><span className={"no-mobile-text"}><Trans
                     i18nKey="btns.importPacks">Packs</Trans></span></Button>
-                <Button data-tooltip-place={'bottom'} data-tooltip-id={"tooltipField"} data-tooltip-html={t('btns.showTutos')} className={"tourStep-tutorials btn"} onClick={handleShowTutorialMenu} title={t("btns.showTutos")}><FaBookAtlas/><span className={"no-mobile-text"}><Trans
+                <Button data-tooltip-place={'bottom'} data-tooltip-id={"tooltipField"} data-tooltip-html={t('btns.showTutos')} className={"toolbar-btn tourStep-tutorials"} onClick={handleShowTutorialMenu} title={t("btns.showTutos")}><FaBookAtlas/><span className={"no-mobile-text"}><Trans
                     i18nKey="btns.showTutos">Tutoriels</Trans></span></Button>
 
                 <DialogProvider>
@@ -810,7 +981,7 @@ function DataLayout({refreshUI}, ref) {
                         />
                     )}
                 </DialogProvider>
-                <Button  data-tooltip-place={'bottom'} data-tooltip-id={"tooltipField"} data-tooltip-html={t('btns.api', 'API')} className="btn" onClick={() => {
+                <Button  data-tooltip-place={'bottom'} data-tooltip-id={"tooltipField"} data-tooltip-html={t('btns.api', 'API')} className="toolbar-btn" onClick={() => {
                     setAPIInfoVisible(true);
                     setDataEditorVisible(false);
                     setEditionMode(false);

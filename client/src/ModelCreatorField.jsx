@@ -101,6 +101,9 @@ const ModelCreatorField = ({model, handleRenameField, handleRemoveField, handleU
 
                                 const nf = newFields[index];
                                 nf.type = e.value;
+                                if (['richtext', 'richtext_t'].includes(e.value) && !nf.format) {
+                                    nf.format = 'html';
+                                }
 
                                 setFields(newFields);
                                 gtag('event', 'model set field ' + e.value);
@@ -297,6 +300,30 @@ const ModelCreatorField = ({model, handleRenameField, handleRemoveField, handleU
                             </div>
 
                         </>
+                    )}
+
+                    {['richtext', 'richtext_t'].includes(field.itemsType || field.type) && (
+                        <div className="flex flex-no-wrap field-bg">
+                            {hint('modelcreator.format.hint')}
+                            <div className="flex-1">
+                                <SelectField
+                                    label={<Trans i18nKey="modelcreator.format">Format :</Trans>}
+                                    className="flex-1"
+                                    disabled={modelLocked || (isLocalUser(me) && field.locked)}
+                                    value={field.format || 'html'}
+                                    onChange={(e) => {
+                                        const newFields = [...fields];
+                                        newFields[index].format = e.value;
+                                        setFields(newFields);
+                                    }}
+                                    items={[
+                                        { label: t("modelcreator.format.html", "HTML"), value: "html" },
+                                        { label: t("modelcreator.format.text", "Brut"), value: "text" },
+                                        { label: t("modelcreator.format.markdown", "Markdown"), value: "markdown" },
+                                    ]}
+                                />
+                            </div>
+                        </div>
                     )}
 
                     {['string', 'string_t', 'richtext', 'richtext_t', 'email', 'phone', 'url', 'password', 'code'].includes(field.itemsType || field.type) && (

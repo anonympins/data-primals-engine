@@ -149,11 +149,13 @@ export const dataTypes = {
             return value === null || typeof value === 'string' && (!ml || value.length <= ml)
         },
         filter: async (value, field) => {
-            const sanitized = sanitizeHtml(value, optionsSanitizer);
-            if (field.encrypted && sanitized) {
-                return encryptValue(sanitized);
+            const content = (field?.format === 'text' || field?.format === 'markdown')
+                ? value
+                : sanitizeHtml(value, optionsSanitizer);
+            if (field?.encrypted && content) {
+                return encryptValue(content);
             }
-            return sanitized;
+            return content;
         },
         anonymize: anonymizeText
     },
@@ -455,13 +457,15 @@ export const dataTypes = {
             // Chaque valeur dans l'objet doit être une chaîne de caractères (le HTML)
             return Object.values(value).every(html => typeof html === 'string');
         },
-        filter: async (value) => {
+        filter: async (value, field) => {
             if (!value) return null;
             const sanitizedObject = {};
             for (const lang in value) {
                 if (Object.prototype.hasOwnProperty.call(value, lang)) {
-                    // On réutilise le même sanitizer que pour le richtext simple
-                    safeAssignObject(sanitizedObject, lang, sanitizeHtml(value[lang], optionsSanitizer));
+                    const content = (field?.format === 'text' || field?.format === 'markdown')
+                        ? value[lang]
+                        : sanitizeHtml(value[lang], optionsSanitizer);
+                    safeAssignObject(sanitizedObject, lang, content);
                 }
             }
             return sanitizedObject;
@@ -770,6 +774,18 @@ export const insertData = async (modelName, data, files, user, triggerWorkflow =
     try {
         // --- Insertion via pushDataUnsecure (inchangée) ---
         insertedIds = await pushDataUnsecure(data, modelName, user, files);
+
+        // Préservation de l'environnement _env transmis dans _data
+        const ids = insertedIds.map(id => new ObjectId(id));
+        if (Array.isArray(data)) {
+            for (let idx = 0; idx < data.length; idx++) {
+                if (data[idx]?._env && ids[idx]) {
+                    await collection.updateOne({ _id: ids[idx] }, { $set: { _env: data[idx]._env } });
+                }
+            }
+        } else if (data?._env && ids.length > 0) {
+            await collection.updateMany({ _id: { $in: ids } }, { $set: { _env: data._env } });
+        }
 
         // Check if pushDataUnsecure actually returned IDs
         if (!insertedIds || insertedIds.length === 0) {
@@ -1178,12 +1194,17 @@ const internalEditOrPatchData = async (modelName, filter, data, files, user, isP
 
         // --- FIX: Handle case where filter is a simple ID string ---
         if (typeof filter === 'string' && isObjectId(filter)) {
-            combinedFilter = { $and: [ { _id: new ObjectId(filter) }, permissionResult || {} ] };
+            combinedFilter = (permissionResult && typeof permissionResult === 'object' && Object.keys(permissionResult).length > 0)
+                ? { $and: [ { _id: new ObjectId(filter) }, permissionResult ] }
+                : { _id: new ObjectId(filter) };
         }
 
         // Handle case where filter is an object like { _id: "..." }
         if (isPlainObject(filter) && filter._id && isObjectId(filter._id)) {
-            combinedFilter = { $and: [ { _id: new ObjectId(filter._id) }, permissionResult || {} ] };
+            const idObj = { _id: new ObjectId(filter._id) };
+            combinedFilter = (permissionResult && typeof permissionResult === 'object' && Object.keys(permissionResult).length > 0)
+                ? { $and: [ idObj, permissionResult ] }
+                : idObj;
         }
 
         // 3. Récupération des documents à modifier en utilisant le filtre combiné
@@ -1947,7 +1968,49 @@ export const searchData = async (query, user) => {
     let m = Config.Get('maxRequestData', maxRequestData);
     let l = Math.min(modelElement.maxRequestData || m, limit ? parseInt(limit, 10) : m)
     let p = parseInt(page, 10);
-    let filter = query.filter || {};
+    let filter = query.filter ? (isPlainObject(query.filter) ? { ...query.filter } : query.filter) : {};
+    if (filter && typeof filter === 'object' && Array.isArray(filter.$and)) {
+        filter.$and = filter.$and.map(item => isPlainObject(item) ? { ...item } : item);
+    }
+
+    const extractIdsFromFilter = (targetFilter) => {
+        if (!targetFilter || typeof targetFilter !== 'object') return;
+        if (targetFilter._id) {
+            if (targetFilter._id instanceof ObjectId) {
+                allIds.push(targetFilter._id);
+                delete targetFilter._id;
+            } else if (typeof targetFilter._id === 'string' && isObjectId(targetFilter._id)) {
+                allIds.push(new ObjectId(targetFilter._id));
+                delete targetFilter._id;
+            } else if (targetFilter._id?.$in && Array.isArray(targetFilter._id.$in)) {
+                for (const item of targetFilter._id.$in) {
+                    if (item instanceof ObjectId) allIds.push(item);
+                    else if (typeof item === 'string' && isObjectId(item)) allIds.push(new ObjectId(item));
+                }
+                delete targetFilter._id;
+            } else if (targetFilter._id?.$eq) {
+                const eqVal = targetFilter._id.$eq;
+                if (eqVal instanceof ObjectId) allIds.push(eqVal);
+                else if (typeof eqVal === 'string' && isObjectId(eqVal)) allIds.push(new ObjectId(eqVal));
+                delete targetFilter._id;
+            }
+        }
+        if (Array.isArray(targetFilter.$and)) {
+            for (let idx = targetFilter.$and.length - 1; idx >= 0; idx--) {
+                const condition = targetFilter.$and[idx];
+                if (condition && typeof condition === 'object') {
+                    extractIdsFromFilter(condition);
+                    if (Object.keys(condition).length === 0) {
+                        targetFilter.$and.splice(idx, 1);
+                    }
+                }
+            }
+            if (targetFilter.$and.length === 0) {
+                delete targetFilter.$and;
+            }
+        }
+    };
+    extractIdsFromFilter(filter);
 
     // --- START: Added logic for special query operators ---
     const specialFilterOps = {};
@@ -1992,7 +2055,7 @@ export const searchData = async (query, user) => {
         sortObj = {};
         sort.split(',').forEach(s => {
             const v = s.split(':');
-            sortObj[v[0] || s] = v[1] === 'DESC' ? -1 : 1;
+            sortObj[v[0] || s] = (v[1] === 'DESC' || v[1] === '-1') ? -1 : 1;
         });
     }
 
@@ -2374,13 +2437,23 @@ export const searchData = async (query, user) => {
             }
         }
 
+        let filterEnv;
+        if (data && data._env !== undefined) {
+            filterEnv = data._env;
+            delete data._env;
+        }
+        const activeEnv = env !== undefined ? env : (filterEnv !== undefined ? filterEnv : (query.filter && query.filter._env !== undefined ? query.filter._env : undefined));
         let envMatchStage;
-        if (env === 'production') {
+        if (activeEnv === 'all' || activeEnv === '*') {
+            envMatchStage = {$match: {}};
+        } else if (activeEnv === 'production') {
             envMatchStage = {$match: {$or: [{'_env': 'production'}, {'_env': {$exists: false}}]}};
-        } else if (env) {
-            envMatchStage = {$match: {'_env': env}};
+        } else if (activeEnv === null) {
+            envMatchStage = {$match: {$or: [{'_env': null}, {'_env': {$exists: false}}]}};
+        } else if (activeEnv) {
+            envMatchStage = {$match: {'_env': activeEnv}};
         } else {
-            envMatchStage = {$match: {'_env': {$exists: false}}};
+            envMatchStage = {$match: {}};
         }
 
         return pipelines.concat(
@@ -2496,8 +2569,19 @@ export const searchData = async (query, user) => {
         if (allIds.length) {
             // Note: allIds are already ObjectIds from the start of the function.
             const id = {$in: ["$_id", allIds]};
+            const matchExpressions = [
+                {$eq: ["$_model", modelElement.name]}
+            ];
+            if (user?.username) {
+                matchExpressions.push({$eq: ["$_user", user.username]});
+            }
+            matchExpressions.push(id);
             pipelines.push({
-                $match: {$expr: id}
+                $match: {
+                    $expr: {
+                        $and: matchExpressions
+                    }
+                }
             });
         } else {
             pipelines.push(

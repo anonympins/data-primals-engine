@@ -39,18 +39,18 @@ import {
     TextField
 } from "./Field.jsx";
 import RelationValue from "./RelationValue.jsx";
+import {FaLayerGroup} from "react-icons/fa";
 import {FaGear, FaPencil, FaTriangleExclamation} from "react-icons/fa6";
 import RestoreConfirmationModal from "./RestoreConfirmationModal.jsx";
 import {event_trigger, isLightColor} from "../../src/core.js";
 import {Tooltip} from "react-tooltip"; 
 import ExportDialog from "./ExportDialog.jsx";
 import Captions from "yet-another-react-lightbox/plugins/captions";
+import Markdown from "react-markdown";
 import {Zoom} from "yet-another-react-lightbox/plugins";
 import Lightbox from "yet-another-react-lightbox";
 
 import "./DataTable.scss"
-import TutorialsMenu from "../src/TutorialsMenu.jsx";
-import {useTutorials} from "./hooks/useTutorials.jsx";
 import {HiddenableCell} from "./HiddenableCell.jsx";
 import ConditionBuilder from "./ConditionBuilder.jsx";
 import {pagedFilterToMongoConds} from "./filter.js";
@@ -75,7 +75,10 @@ const Header = ({
                     filterValues,
                     onLoadFromArchive,
                     advanced = true,
-                    selectionMode=false
+                    selectionMode=false,
+                    availableEnvironments = [],
+                    selectedEnvs = [],
+                    onToggleEnv
                 }) => {
 
     const {t} = useTranslation()
@@ -108,6 +111,13 @@ const Header = ({
             setIconFilterActive(isActive);
         }
     }, [pagedFilters, selectedModel?.name]);
+
+    const envField = useMemo(() => ({
+        name: '_env',
+        type: 'enum',
+        items: availableEnvironments.map(e => e.name),
+        color: '#f0f4f8'
+    }), []);
 
     return <><tr className={reversed ? ' reversed' : ''}>
         {advanced && (<th className={"mini"}>
@@ -168,6 +178,19 @@ const Header = ({
                                 model={model} field={field} active={filterActive}
                                 onChangeFilterValue={onChangeFilterValue}/>;
         })}
+        {model && (
+            <FilterField
+                key={"datatable-th-" + model.name + ":_env"}
+                advanced={advanced}
+                reversed={reversed}
+                filterValues={filterValues}
+                setFilterValues={setFilterValues}
+                model={model}
+                field={envField}
+                active={filterActive}
+                onChangeFilterValue={onChangeFilterValue}
+            />
+        )}
         {advanced && !selectionMode && (<th><Trans i18nKey="actions">Actions</Trans>
             {Object.keys(pagedFilters[model.name] || {})
                 .filter(f=> Object.keys(pagedFilters[model.name]?.[f] || {}).length > 0).length > 0  && <div>
@@ -181,7 +204,7 @@ const Header = ({
         {reversed && (
             <tr>
                 {countByModel?.[selectedModel?.name] === 0 &&
-                    <td colSpan={totalCol + 2}><Trans i18nKey="no_data">Aucune donnée enregistrée</Trans></td>}
+                    <td colSpan={totalCol + 3}><Trans i18nKey="no_data">Aucune donnée enregistrée</Trans></td>}
             </tr>)}
     </>
     ;
@@ -211,7 +234,7 @@ const formatDuration = (totalSeconds, t) => {
 };
 
 
-const RichText = ({ value, initialLang }) => {
+const RichText = ({ value, initialLang, field }) => {
     const availableLangs = useMemo(() => (value ? Object.keys(value).filter(k => value[k]) : []), [value]);
 
     const [selectedLang, setSelectedLang] = useState(() => {
@@ -229,8 +252,19 @@ const RichText = ({ value, initialLang }) => {
         return null;
     }
 
+    const renderFormatted = (content) => {
+        if (!content) return null;
+        if (field?.format === 'markdown') {
+            return <div className="rte-value"><Markdown>{content}</Markdown></div>;
+        }
+        if (field?.format === 'text') {
+            return <div className="rte-value ws-pre-line">{content}</div>;
+        }
+        return <div className="rte-value" dangerouslySetInnerHTML={{ __html: content }} />;
+    };
+
     if (availableLangs.length === 1) {
-        return <div className="rte-value" dangerouslySetInnerHTML={{ __html: value[availableLangs[0]] || '' }} />;
+        return renderFormatted(value[availableLangs[0]]);
     }
 
     return (
@@ -250,7 +284,7 @@ const RichText = ({ value, initialLang }) => {
                     </button>
                 ))}
             </div>
-            <div className="rte-value" dangerouslySetInnerHTML={{ __html: value[selectedLang] || '' }} />
+            {renderFormatted(value[selectedLang])}
         </div>
     );
 };
@@ -268,7 +302,10 @@ export function DataTable({
                               isArchiveLoading,
                               archivedData,
                               data: propData,
-                              advanced= true, selectionMode= false, deleteApiCall
+                              advanced= true, selectionMode= false, deleteApiCall,
+                              availableEnvironments = [],
+                              selectedEnvs = [],
+                              onToggleEnv
                           }) {
     const queryClient = useQueryClient()
     const {
@@ -291,9 +328,12 @@ export function DataTable({
     const data = useMemo(() => {
         const localData = propData || localPaginatedData[model?.name] || [];
         const archive = archivedData || [];
-        // Simple concatenation. You could add more sophisticated merging/sorting logic here.
-        return [...localData, ...archive];
-    }, [propData, localPaginatedData, model?.name, archivedData]);
+        const combined = [...localData, ...archive];
+        if (selectedEnvs && selectedEnvs.length > 0) {
+            return combined.filter(item => selectedEnvs.includes(item._env || 'production'));
+        }
+        return combined;
+    }, [propData, localPaginatedData, model?.name, archivedData, selectedEnvs]);
 
     const isDataLoaded = true;
     const [importVisible, setImportVisible] = useState(false);
@@ -502,7 +542,7 @@ export function DataTable({
                 {isDataLoaded && (
                     <table>
                         <thead>
-                        <Header advanced={advanced} model={model} setCheckedItems={setCheckedItems} filterValues={filterValues} data={data} setFilterValues={setFilterValues} onChangeFilterValue={onChangeFilterValue} checkedItems={checkedItems} filterActive={filterActive} handleFilter={handleFilter} selectionMode={selectionMode} onLoadFromArchive={onLoadFromArchive} />
+                        <Header advanced={advanced} model={model} setCheckedItems={setCheckedItems} filterValues={filterValues} data={data} setFilterValues={setFilterValues} onChangeFilterValue={onChangeFilterValue} checkedItems={checkedItems} filterActive={filterActive} handleFilter={handleFilter} selectionMode={selectionMode} onLoadFromArchive={onLoadFromArchive} availableEnvironments={availableEnvironments} selectedEnvs={selectedEnvs} onToggleEnv={onToggleEnv} />
                         </thead>
                         <tbody>
                         {(data || []).map((item) => (
@@ -731,13 +771,20 @@ export function DataTable({
                                         }
                                         if (field.type === 'richtext') {
                                             return <td key={field.name}  className={`${isLightColor(field.color)?"lighted":""} ${item._isArchived ? 'archived-row' : ''}`}>
-                                                {hiddenable(<div className="rte-value"
-                                                     dangerouslySetInnerHTML={{__html: item[field.name]}}></div>)}
+                                                {hiddenable(
+                                                    field.format === 'markdown' ? (
+                                                        <div className="rte-value"><Markdown>{item[field.name] || ''}</Markdown></div>
+                                                    ) : field.format === 'text' ? (
+                                                        <div className="rte-value ws-pre-line">{item[field.name] || ''}</div>
+                                                    ) : (
+                                                        <div className="rte-value" dangerouslySetInnerHTML={{__html: item[field.name] || ''}}></div>
+                                                    )
+                                                )}
                                             </td>;
                                         }
                                         if (field.type === 'richtext_t') {
                                             return <td key={field.name}  className={`${isLightColor(field.color)?"lighted":""} ${item._isArchived ? 'archived-row' : ''}`}>
-                                                {hiddenable(<RichText value={item[field.name]} initialLang={lang} />)}
+                                                {hiddenable(<RichText value={item[field.name]} initialLang={lang} field={field} />)}
                                             </td>;
                                         }
                                         if (field.type === 'color') {
@@ -748,6 +795,19 @@ export function DataTable({
                                         return <td key={field.name} className={`${isLightColor(field.color)?"lighted":""} ${item._isArchived ? 'archived-row' : ''}`} style={{backgroundColor: field.color, color: isLightColor(field.color) ? 'black': '#E3E3E3'}}>
                                             {hiddenable(item[field.name])}</td>;
                                     })}
+                                    <td key={item._id + '_env'} className={`cell-env ${item._isArchived ? 'archived-row' : ''}`}>
+                                        {(() => {
+                                            const envName = item._env || 'production';
+                                            const matchingEnv = availableEnvironments.find(e => e.name === envName);
+                                            const envColor = matchingEnv?.color || (envName === 'production' ? '#16a34a' : '#64748b');
+                                            const textColor = isLightColor(envColor) ? '#0f172a' : '#ffffff';
+                                            return (
+                                                <span className={`badge badge-env badge-env-${envName}`} style={{ backgroundColor: envColor, color: textColor }}>
+                                                    {envName}
+                                                </span>
+                                            );
+                                        })()}
+                                    </td>
                                     {advanced && !selectionMode && (<td>
                                         <button data-tooltip-id="tooltipActions"
                                                 data-tooltip-content={t('btns.edit', 'Modifier')}
@@ -806,7 +866,8 @@ export function DataTable({
                                                       filterValues={filterValues} data={data}
                                                       setFilterValues={setFilterValues} selectionMode={selectionMode}
                                                       onChangeFilterValue={onChangeFilterValue}
-                                                      checkedItems={checkedItems} filterActive={filterActive} handleFilter={handleFilter}/>)}
+                                                      checkedItems={checkedItems} filterActive={filterActive} handleFilter={handleFilter}
+                                                      availableEnvironments={availableEnvironments} selectedEnvs={selectedEnvs} onToggleEnv={onToggleEnv}/>)}
                         </tfoot>
 
                     </table>)}

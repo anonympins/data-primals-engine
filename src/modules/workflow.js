@@ -1,12 +1,11 @@
 import {getCollection, getCollectionForUser, isObjectId} from "./mongodb.js";
 import schedule from "node-schedule";
 import {ObjectId} from "mongodb";
-import { Worker } from 'worker_threads';
+import { Worker } from 'node:worker_threads';
 
 import {Logger} from "../gameObject.js";
 import {deleteData, getModel, insertData, patchData, searchData} from "./data/index.js";
 import { maxExecutionsByStep, maxWorkflowSteps } from "../constants.js";
-import {ChatPromptTemplate} from "@langchain/core/prompts";
 import i18n from "../../src/i18n.js";
 import {sendEmail} from "../email.js";
 
@@ -20,7 +19,6 @@ import {Config} from "../config.js";
 import {safeAssignObject} from "../core.js";
 
 // Add Node.js path utilities for worker_threads
-import { fileURLToPath, URL } from 'node:url';
 import path from "node:path";
 let executionEngine = { type: null, module: null };
 try {
@@ -1808,20 +1806,12 @@ async function executeGenerateAIContentAction(action, context, user) {
 
     try {
         const substitutedPrompt = await substituteVariables(prompt, context, user);
-        // 3. Create the "Prompt Template"
-        // LangChain handles variable substitution like {triggerData.name}
-        const realPrompt = ChatPromptTemplate.fromTemplate(substitutedPrompt);
-
-        // 4. Create the processing chain (Prompt + Model)
-        const chain = realPrompt.pipe(llm);
-
-        // 5. Invoke the chain with the complete context
-        // LangChain will automatically replace placeholders in the prompt.
+        // 3. Invoke the model directly with the resolved prompt
         logger.debug(`[AI Action] Invoking AI with model ${aiModel}.`);
-        const response = await chain.invoke(context);
+        const response = await llm.invoke(substitutedPrompt);
 
-        // 6. Prepare the result to be merged into the workflow context
-        const llmOutput = response.content;
+        // 4. Prepare the result to be merged into the workflow context
+        const llmOutput = typeof response === 'string' ? response : (response?.content ?? response);
         const outputVariable = 'aiContent';
         const updatedContext = {
             [outputVariable]: llmOutput

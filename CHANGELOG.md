@@ -1,3 +1,33 @@
+# Release 1.8.0
+
+## Environment management
+
+- Environment selection: added support for environment tagging (`_env`), allowing records to be categorized across environments (e.g. production, staging, development, test).
+- Dedicated toolbar filter: added an environment filter dropdown in the toolbar to quickly filter records across all data views.
+- Recursive environment filtering: resolved an issue with recursive conditions and relational queries when filtering by environment.
+
+## Rich text and Markdown enhancements
+
+- Flexible text formats: added support for multiple rich text formats including HTML, plain text, and Markdown.
+- Translated rich text (`richtext_t`): added Markdown rendering and formatting capabilities to translatable rich text fields.
+
+## AI model generation
+
+- Calculated fields: the AI assistant and model generator can now suggest and generate calculated fields with their corresponding formulas and aggregation steps.
+
+## UI improvements
+
+- Top icons: refined top navigation and toolbar icon styling for improved visual clarity and consistency across views.
+
+## Security and dependencies
+
+- Dependency updates: applied security patches via `npm audit` to address vulnerabilities in upstream packages.
+- Transitive dependency fixes: resolved transitive security issues across client and engine modules.
+
+## API documentation
+
+- Swagger fallback: added fallback handling for OpenAPI / Swagger documentation endpoints to ensure documentation remains accessible even if dynamic generation encounters issues.
+
 # # Release 1.3.0
 
 Here is a breakdown of the key developments and improvements made to the project recently.

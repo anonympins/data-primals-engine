@@ -192,3 +192,32 @@
   font-style: italic;
   opacity: 0.8;
 }
+
+.badge-env {
+  font-size: 0.8em;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-weight: 600;
+  display: inline-block;
+
+  &.badge-env-production {
+    background-color: #e6f4ea;
+    color: #137333;
+    border: 1px solid #ceead6;
+  }
+  &.badge-env-staging {
+    background-color: #fef7e0;
+    color: #b06000;
+    border: 1px solid #feefc3;
+  }
+  &.badge-env-development {
+    background-color: #e8f0fe;
+    color: #1a73e8;
+    border: 1px solid #d2e3fc;
+  }
+  &.badge-env-test {
+    background-color: #fce8e6;
+    color: #c5221f;
+    border: 1px solid #fad2cf;
+  }
+}
