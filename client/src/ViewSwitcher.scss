@@ -1,43 +1,66 @@
 /* client/src/ViewSwitcher.scss */
 
-// Variables pour une maintenance facile (à adapter au thème de votre application)
-$vs-primary-color: #0d6efd;
-$vs-background: #e9ecef;
-$vs-border-color: #dee2e6;
-$vs-text-color: #495057;
-$vs-white: #ffffff;
-$vs-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
-
 .view-switcher {
   display: inline-flex;
   align-items: center;
-  padding: 4px;
+  gap: 6px;
 
-  // Chaque option (bouton + potentiellement le bouton de configuration) est dans un wrapper
   .view-option-wrapper {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    border-radius: 6px;
-    // La magie de la transition pour un effet fluide
-    transition: background-color 0.25s ease, box-shadow 0.25s ease;
 
+    &.has-settings {
+      .btn-view {
+        border-top-right-radius: 0;
+        border-bottom-right-radius: 0;
+      }
+
+      .btn-view-settings {
+        border-top-left-radius: 0;
+        border-bottom-left-radius: 0;
+        border-left: none;
+        padding-left: 6px;
+        padding-right: 6px;
+      }
+    }
   }
 
-
-  // Le bouton de configuration (roue crantée)
+  .btn-view,
   .btn-view-settings {
-    background-color: transparent;
-    border: none;
-    // On le sépare visuellement
-    border-left: 1px solid $vs-border-color;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
     padding: 6px 10px;
-    margin-left: -4px; // Léger ajustement pour l'harmonie
-    color: #6c757d; // Couleur discrète
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    background-color: #ffffff;
+    background-image: none;
+    color: #1e293b;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.25;
     cursor: pointer;
-    transition: color 0.2s ease-in-out;
+    transition: background-color 0.15s ease-in-out, border-color 0.15s ease-in-out, color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    height: 32px;
+    box-sizing: border-box;
 
-    &:hover {
-      color: $vs-primary-color;
+    &:hover:not(:disabled) {
+      background-color: #f8fafc;
+      border-color: #94a3b8;
+      color: #0f172a;
+    }
+
+    &:active:not(:disabled),
+    &.active {
+      background-color: #e2e8f0;
+      border-color: #94a3b8;
+      color: #0f172a;
+    }
+
+    svg {
+      color: #475569;
     }
   }
 }

@@ -825,12 +825,12 @@ function DataLayout({refreshUI}, ref) {
                     isOpen={isTourOpen}
                     onClose={closeTour}
                 />)}</>
-            <div className="flex mg-1">
+            <div className="datalayout-toolbar">
 
                 <Button data-tooltip-place={'bottom'} data-tooltip-id={"tooltipField"} data-tooltip-html={t('dashboards.title')} onClick={() => {
                     nav('/user/'+getUserHash(me)+'/dashboards');
-                }}><FaEye /></Button>
-                <Button data-tooltip-place={'bottom'} data-tooltip-id={"tooltipField"} data-tooltip-html={t('views.workflow', 'Workflow')}  onClick={() => setWorkflowListModalOpen(true)} className={currentView === 'workflow' ? 'active' : ''}>
+                }} className="toolbar-btn"><FaEye /></Button>
+                <Button data-tooltip-place={'bottom'} data-tooltip-id={"tooltipField"} data-tooltip-html={t('views.workflow', 'Workflow')}  onClick={() => setWorkflowListModalOpen(true)} className={`toolbar-btn ${currentView === 'workflow' ? 'active' : ''}`}>
                     <FaProjectDiagram />
                 </Button>
                 {<ViewSwitcher
@@ -839,24 +839,17 @@ function DataLayout({refreshUI}, ref) {
                     configuredViews={configuredViews}
                     onConfigureView={handleConfigureCurrentView}
                 />}
-                <div className="flex items-center gap-1 p-1 bg-gray-200 rounded-md">
-                    <Button data-tooltip-place={'bottom'} onClick={undo} disabled={!canUndo} data-tooltip-id={"tooltipField"} data-tooltip-html={t('btns.undo', 'Annuler')}>
-                        <FaUndo />
-                    </Button>
-                    <Button data-tooltip-place={'bottom'} onClick={redo} disabled={!canRedo} data-tooltip-id={"tooltipField"} data-tooltip-html={t('btns.redo', 'Rétablir')}>
-                        <FaRedo />
-                    </Button>
-                </div>
+                <Button data-tooltip-place={'bottom'} onClick={undo} disabled={!canUndo} data-tooltip-id={"tooltipField"} data-tooltip-html={t('btns.undo', 'Annuler')} className="toolbar-btn">
+                    <FaUndo />
+                </Button>
+                <Button data-tooltip-place={'bottom'} onClick={redo} disabled={!canRedo} data-tooltip-id={"tooltipField"} data-tooltip-html={t('btns.redo', 'Rétablir')} className="toolbar-btn">
+                    <FaRedo />
+                </Button>
                 <div className="relative" ref={envDropdownContainerRef}>
                     <button
                         type="button"
                         onClick={() => setEnvDropdownOpen(prev => !prev)}
-                        className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-xs font-medium cursor-pointer transition-colors shadow-sm"
-                        style={{
-                            backgroundColor: '#ffffff',
-                            color: '#1e293b',
-                            borderColor: '#cbd5e1'
-                        }}
+                        className="toolbar-btn"
                         title={t('environments.filter', 'Filtrer par environnement')}
                         aria-haspopup="listbox"
                         aria-expanded={isEnvDropdownOpen}
@@ -957,16 +950,16 @@ function DataLayout({refreshUI}, ref) {
                 </div>
                 <Button  data-tooltip-place={'bottom'} data-tooltip-id={"tooltipField"} data-tooltip-html={t('btns.importModels')} onClick={() => {
                     setImportModalVisible(true);
-                }} className="btn tourStep-import-model"><FaFileImport/><span className={"no-mobile-text"}> <Trans
+                }} className="toolbar-btn tourStep-import-model"><FaFileImport/><span className={"no-mobile-text"}> <Trans
                     i18nKey="btns.importModels">Modèles</Trans></span></Button>
-                {isS3Configured && (<Button data-tooltip-place={'bottom'} data-tooltip-id={"tooltipField"} data-tooltip-html={t('btns.backup')}  onClick={handleBackup}><FaDatabase/></Button>)}
-                <Button data-tooltip-place={'bottom'} data-tooltip-id={"tooltipField"} data-tooltip-html={t('backup.s3config.configure')} onClick={() => setS3ConfigOpen(true)}><FaWrench /></Button>
+                {isS3Configured && (<Button data-tooltip-place={'bottom'} data-tooltip-id={"tooltipField"} data-tooltip-html={t('btns.backup')} onClick={handleBackup} className="toolbar-btn"><FaDatabase/></Button>)}
+                <Button data-tooltip-place={'bottom'} data-tooltip-id={"tooltipField"} data-tooltip-html={t('backup.s3config.configure')} onClick={() => setS3ConfigOpen(true)} className="toolbar-btn"><FaWrench /></Button>
 
                 <Button data-tooltip-place={'bottom'} data-tooltip-id={"tooltipField"} data-tooltip-html={t('btns.importPacks')} onClick={() => {
                     setShowPackGallery(true);
-                }} className="btn tourStep-import-pack"><FaBoxOpen/><span className={"no-mobile-text"}><Trans
+                }} className="toolbar-btn tourStep-import-pack"><FaBoxOpen/><span className={"no-mobile-text"}><Trans
                     i18nKey="btns.importPacks">Packs</Trans></span></Button>
-                <Button data-tooltip-place={'bottom'} data-tooltip-id={"tooltipField"} data-tooltip-html={t('btns.showTutos')} className={"tourStep-tutorials btn"} onClick={handleShowTutorialMenu} title={t("btns.showTutos")}><FaBookAtlas/><span className={"no-mobile-text"}><Trans
+                <Button data-tooltip-place={'bottom'} data-tooltip-id={"tooltipField"} data-tooltip-html={t('btns.showTutos')} className={"toolbar-btn tourStep-tutorials"} onClick={handleShowTutorialMenu} title={t("btns.showTutos")}><FaBookAtlas/><span className={"no-mobile-text"}><Trans
                     i18nKey="btns.showTutos">Tutoriels</Trans></span></Button>
 
                 <DialogProvider>
@@ -988,7 +981,7 @@ function DataLayout({refreshUI}, ref) {
                         />
                     )}
                 </DialogProvider>
-                <Button  data-tooltip-place={'bottom'} data-tooltip-id={"tooltipField"} data-tooltip-html={t('btns.api', 'API')} className="btn" onClick={() => {
+                <Button  data-tooltip-place={'bottom'} data-tooltip-id={"tooltipField"} data-tooltip-html={t('btns.api', 'API')} className="toolbar-btn" onClick={() => {
                     setAPIInfoVisible(true);
                     setDataEditorVisible(false);
                     setEditionMode(false);
