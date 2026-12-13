@@ -45,6 +45,7 @@ import {event_trigger, isLightColor} from "../../src/core.js";
 import {Tooltip} from "react-tooltip"; 
 import ExportDialog from "./ExportDialog.jsx";
 import Captions from "yet-another-react-lightbox/plugins/captions";
+import Markdown from "react-markdown";
 import {Zoom} from "yet-another-react-lightbox/plugins";
 import Lightbox from "yet-another-react-lightbox";
 
@@ -211,7 +212,7 @@ const formatDuration = (totalSeconds, t) => {
 };
 
 
-const RichText = ({ value, initialLang }) => {
+const RichText = ({ value, initialLang, field }) => {
     const availableLangs = useMemo(() => (value ? Object.keys(value).filter(k => value[k]) : []), [value]);
 
     const [selectedLang, setSelectedLang] = useState(() => {
@@ -229,8 +230,19 @@ const RichText = ({ value, initialLang }) => {
         return null;
     }
 
+    const renderFormatted = (content) => {
+        if (!content) return null;
+        if (field?.format === 'markdown') {
+            return <div className="rte-value"><Markdown>{content}</Markdown></div>;
+        }
+        if (field?.format === 'text') {
+            return <div className="rte-value ws-pre-line">{content}</div>;
+        }
+        return <div className="rte-value" dangerouslySetInnerHTML={{ __html: content }} />;
+    };
+
     if (availableLangs.length === 1) {
-        return <div className="rte-value" dangerouslySetInnerHTML={{ __html: value[availableLangs[0]] || '' }} />;
+        return renderFormatted(value[availableLangs[0]]);
     }
 
     return (
@@ -250,7 +262,7 @@ const RichText = ({ value, initialLang }) => {
                     </button>
                 ))}
             </div>
-            <div className="rte-value" dangerouslySetInnerHTML={{ __html: value[selectedLang] || '' }} />
+            {renderFormatted(value[selectedLang])}
         </div>
     );
 };
@@ -731,13 +743,20 @@ export function DataTable({
                                         }
                                         if (field.type === 'richtext') {
                                             return <td key={field.name}  className={`${isLightColor(field.color)?"lighted":""} ${item._isArchived ? 'archived-row' : ''}`}>
-                                                {hiddenable(<div className="rte-value"
-                                                     dangerouslySetInnerHTML={{__html: item[field.name]}}></div>)}
+                                                {hiddenable(
+                                                    field.format === 'markdown' ? (
+                                                        <div className="rte-value"><Markdown>{item[field.name] || ''}</Markdown></div>
+                                                    ) : field.format === 'text' ? (
+                                                        <div className="rte-value ws-pre-line">{item[field.name] || ''}</div>
+                                                    ) : (
+                                                        <div className="rte-value" dangerouslySetInnerHTML={{__html: item[field.name] || ''}}></div>
+                                                    )
+                                                )}
                                             </td>;
                                         }
                                         if (field.type === 'richtext_t') {
                                             return <td key={field.name}  className={`${isLightColor(field.color)?"lighted":""} ${item._isArchived ? 'archived-row' : ''}`}>
-                                                {hiddenable(<RichText value={item[field.name]} initialLang={lang} />)}
+                                                {hiddenable(<RichText value={item[field.name]} initialLang={lang} field={field} />)}
                                             </td>;
                                         }
                                         if (field.type === 'color') {

@@ -245,6 +245,7 @@ const ModelCreator = forwardRef(({ initialPrompt = '', onModelGenerated, autoGen
                     case 'string':
                     case 'string_t':
                     case 'richtext':
+                    case 'richtext_t':
                     case 'url':
                     case 'email':
                     case 'phone':
@@ -255,6 +256,8 @@ const ModelCreator = forwardRef(({ initialPrompt = '', onModelGenerated, autoGen
                             otherFields = ['maxlength', 'language', 'conditionBuilder'];
                         else if( ['string_t', 'string'].includes(t))
                             otherFields = ['maxlength', 'multiline', 'mask', 'replacement'];
+                        else if( ['richtext', 'richtext_t'].includes(t))
+                            otherFields = ['maxlength', 'format'];
                         else
                             otherFields = ['maxlength'];
                         break;

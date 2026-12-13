@@ -149,11 +149,13 @@ export const dataTypes = {
             return value === null || typeof value === 'string' && (!ml || value.length <= ml)
         },
         filter: async (value, field) => {
-            const sanitized = sanitizeHtml(value, optionsSanitizer);
-            if (field.encrypted && sanitized) {
-                return encryptValue(sanitized);
+            const content = (field?.format === 'text' || field?.format === 'markdown')
+                ? value
+                : sanitizeHtml(value, optionsSanitizer);
+            if (field?.encrypted && content) {
+                return encryptValue(content);
             }
-            return sanitized;
+            return content;
         },
         anonymize: anonymizeText
     },
@@ -455,13 +457,15 @@ export const dataTypes = {
             // Chaque valeur dans l'objet doit être une chaîne de caractères (le HTML)
             return Object.values(value).every(html => typeof html === 'string');
         },
-        filter: async (value) => {
+        filter: async (value, field) => {
             if (!value) return null;
             const sanitizedObject = {};
             for (const lang in value) {
                 if (Object.prototype.hasOwnProperty.call(value, lang)) {
-                    // On réutilise le même sanitizer que pour le richtext simple
-                    safeAssignObject(sanitizedObject, lang, sanitizeHtml(value[lang], optionsSanitizer));
+                    const content = (field?.format === 'text' || field?.format === 'markdown')
+                        ? value[lang]
+                        : sanitizeHtml(value[lang], optionsSanitizer);
+                    safeAssignObject(sanitizedObject, lang, content);
                 }
             }
             return sanitizedObject;

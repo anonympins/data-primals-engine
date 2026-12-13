@@ -19,7 +19,7 @@ import {
     dbName as dbNameBase,
     tlsAllowInvalidCertificates, tlsAllowInvalidHostnames
 } from "./constants.js";
-import http from "http";
+import http from "node:http";
 import cookieParser from "cookie-parser";
 import requestIp from 'request-ip';
 import {defaultModels} from "./defaultModels.js";
@@ -33,12 +33,8 @@ import {validateModelStructure} from "./modules/data/data.validation.js";
 import { setSafeRegex } from "./filter.js";
 import safeRegexCallback from "safe-regex";
 import { initServerI18n } from "./i18n.js";
-import {handleArchiveRestore, handleArchiveSearch} from "./modules/archive.js";
 import {createModel, deleteModels, getModels, installAllPacks} from "./modules/data/data.operations.js";
-import {middlewareAuthenticator, userInitiator} from "./modules/user.js";
 // Constants
-
-let dbName = Config.Get('dbName', dbNameBase);
 
 export const dbUrl = process.env.CI ? 'mongodb://mongodb:27017' : (process.env.MONGO_DB_URL || 'mongodb://127.0.0.1:27017');
 

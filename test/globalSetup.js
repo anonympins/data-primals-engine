@@ -6,6 +6,7 @@ export default async function () {
 
     // --- Configuration initiale ---
     Config.Set("modules", ["mongodb", "data", "file", "bucket", "workflow","user", "assistant"]);
+    Config.Set("storageSafetyMargin", Infinity);
 
     console.log('\n--- Global Setup: Initializing engine and database for all tests ---');
     // The initEngine function is already a singleton, so this is safe.
