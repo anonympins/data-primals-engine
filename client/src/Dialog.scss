@@ -23,6 +23,9 @@
   pointer-events: none; /* Permet de cliquer "à travers" le conteneur */
 }
 
+#content .dialog-header {
+  position: relative;
+}
 #content .dialog {
   box-sizing: border-box;
   pointer-events: all;
@@ -30,12 +33,10 @@
   border: 1px solid #DDDDDD;
   border-radius: 8px;
   color: black;
-  width: 90%;
-  max-width: 1024px;
+  max-width: 80%;
   min-width: 320px;
   box-shadow: 0px 2px 6px rgba(0, 0, 0, 0.25);
   text-align: left;
-
 }
 
 .dialog .actions {
@@ -77,7 +78,7 @@
   padding: 16px;
   cursor: auto;
   word-wrap: break-word;
-  max-height: 85vh;
+  height: 85vh;
   overflow-y: auto;
   .field {
     margin: 0;

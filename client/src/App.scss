@@ -1121,6 +1121,10 @@ footer {
 #ui .msg.msg-info {
   background-color: #2f7caf;
   color: #fdfdfd;
+  svg {
+    display: inline-block;
+    margin: 4px;
+  }
 }
 #ui .msg.msg-valid {
    background-color: #4f9b2a;
@@ -1219,14 +1223,6 @@ h2.shadow {
     &:hover {
       box-shadow: none;
       outline: 1px solid #5a5a5a;
-    }
-    .dialog-container {
-      max-width: 90%;
-      max-height: 90vh;
-    }
-    .dialog-relation {
-      max-width: fit-content;
-      height: fit-content;
     }
   }
 }

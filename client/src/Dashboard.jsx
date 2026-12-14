@@ -1,4 +1,4 @@
-import React, {useState, useMemo, useEffect} from 'react';
+import React, {useState, useMemo, useEffect, useRef} from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import {FaPlus, FaSpinner, FaCog, FaEye} from "react-icons/fa"; // Ajout FaTrash
 
@@ -8,6 +8,7 @@ import { useAuthContext } from "./contexts/AuthContext.jsx";
 import { SelectField, DurationField, TextField } from "./Field.jsx";
 import {DashboardView} from "./DashboardView.jsx";
 import {useModelContext} from "./contexts/ModelContext.jsx";
+import { defaultModels } from "../../src/defaultModels.js";
 import {useNavigate, useParams, useSearchParams} from "react-router-dom";
 import {getObjectHash} from "../../src/core.js";
 import {getUserHash, getUserId} from "../../src/data.js";
@@ -19,7 +20,7 @@ import {DialogProvider} from "./Dialog.jsx";
 
 // --- DashboardsPage (Reste inchangé) ---
 export function DashboardsPage() {
-    const { setSelectedModel, selectedModel }  = useModelContext()
+    const { setSelectedModel, selectedModel, activateModel, fetchModels, refreshModels }  = useModelContext()
     const { t } = useTranslation();
     const { me } = useAuthContext();
     const [selectedDashboardId, setSelectedDashboardId] = useState(null); // This seems to be the main state
@@ -30,6 +31,7 @@ export function DashboardsPage() {
 
 // ... après les autres hooks useState, useQuery, etc.
     const queryClient = useQueryClient();
+    const [isActivatingModel, setIsActivatingModel] = useState(false);
     const [newDashboardName, setNewDashboardName] = useState('');
     const [isCreating, setIsCreating] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
@@ -57,9 +59,62 @@ export function DashboardsPage() {
             return await response.json();
         },
         {
-            enabled: !!me?.username
+            enabled: !!me?.username,
+            retry: false,
+            refetchOnWindowFocus: false
         }
     );
+
+    const isDashboardModelNotFound = useMemo(() => {
+        if (!errorDashboards) return false;
+        const msg = (errorDashboards.message || '').toLowerCase();
+        return msg.includes('dashboard') && (msg.includes('not found') || msg.includes('introuvable') || msg.includes('non trouvé'));
+    }, [errorDashboards]);
+
+    const activateDashboardModel = async () => {
+        try {
+            const modelsToActivate = ['dashboard', 'kpi'];
+            if (typeof activateModel === 'function') {
+                for (const modelName of modelsToActivate) {
+                    await activateModel(modelName);
+                }
+            }
+            let res = await fetch('/api/models/import', {
+                method: 'POST',
+                credentials: 'include',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ models: modelsToActivate })
+            });
+            for (const modelName of modelsToActivate) {
+                if (defaultModels?.[modelName]) {
+                    await fetch('/api/model', {
+                        method: 'POST',
+                        credentials: 'include',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(defaultModels[modelName])
+                    });
+                }
+            }
+            if (typeof refreshModels === 'function') refreshModels();
+            if (typeof fetchModels === 'function') fetchModels();
+            return true;
+        } catch (e) {
+            console.error("Erreur lors de l'activation des modèles dashboard et KPI:", e);
+            return false;
+        }
+    };
+
+    const handleManualActivate = async () => {
+        setIsActivatingModel(true);
+        const success = await activateDashboardModel();
+        if (success) {
+            queryClient.invalidateQueries(['userDashboards', me?.username]);
+            queryClient.invalidateQueries(['kpis']);
+            queryClient.invalidateQueries(['kpiDefinitions']);
+        }
+        setIsActivatingModel(false);
+    };
+
     const selectedDashboard = useMemo(() => {
         if (!selectedDashboardId || !dashboardsData?.data) return null;
         return dashboardsData.data.find(db => db._id === selectedDashboardId);
@@ -367,8 +422,27 @@ export function DashboardsPage() {
                 <p><FaSpinner className="spin" /> <Trans i18nKey="dashboards.loadingList">Chargement des tableaux de bord...</Trans></p>
             )}
 
-            {errorDashboards && (
+            {errorDashboards && !isDashboardModelNotFound && (
                 <p className="error">{errorDashboards.message}</p>
+            )}
+
+            {isDashboardModelNotFound && (
+                <div className="dashboard-model-activation-card flex flex-col items-center justify-center pd-2 mg-v-2">
+                    {isActivatingModel ? (
+                        <>
+                            <FaSpinner className="spin" style={{ fontSize: '2rem', marginBottom: '8px' }} />
+                            <p><Trans i18nKey="dashboards.activatingModel">Activation des modèles dashboard et KPI...</Trans></p>
+                        </>
+                    ) : (
+                        <>
+                            <h3><Trans i18nKey="dashboards.modelNotFoundTitle">Activation des modèles de tableau de bord</Trans></h3>
+                            <p><Trans i18nKey="dashboards.modelNotFoundDesc">Les modèles dashboard et KPI ne sont pas encore activés. Souhaitez-vous les activer ?</Trans></p>
+                            <Button onClick={handleManualActivate} disabled={isActivatingModel}>
+                                <FaPlus /> <Trans i18nKey="dashboards.activateModelBtn">Activer les modèles</Trans>
+                            </Button>
+                        </>
+                    )}
+                </div>
             )}
 
             {!isLoadingDashboards && !errorDashboards && (

@@ -1,3 +1,5 @@
+import { defaultModels } from './defaultModels.js';
+
 /**
  * Enables auto-installation at startup
  * @type {boolean}
@@ -272,15 +274,16 @@ metaModels['common'] = { load: ['contact', 'location', 'request'] };
 metaModels['personal'] = { load: ['budget', 'imageGallery'] };
 metaModels['users'] = { load: ['permission', 'role', 'user', 'userPermission', 'token'], 'require': ['i18n', 'common'] };
 metaModels['i18n'] = { load: ['translation','lang']};
-metaModels['website'] = { load: ['webpage', 'content', 'taxonomy', 'contact', 'event', 'resource'], 'require': ['i18n'] };
+metaModels['website'] = { load: ['webpage', 'content', 'taxonomy', 'event', 'resource'], 'require': ['i18n', 'common'] };
 metaModels['messaging'] = { load: ['alert','ticket', 'message', 'channel'], 'require': ['i18n'] };
 metaModels['eshopping'] = { load: [
     'order', 'currency', 'product', 'productVariant', 'discount', 'cart', 'cartItem',
     'brand', 'return', 'review', 'stock', 'returnItem', 'userSubscription',
     'warehouse', 'shipment', 'stockAlert', 'invoice'],
 'require': ['i18n', 'users', 'messaging'] };
-metaModels['workflow'] = { load: ['env', 'workflow', 'workflowRun', 'workflowAction', 'workflowStep', 'workflowTrigger']};
+metaModels['workflow'] = { load: ['env', 'environment', 'endpoint', 'workflow', 'workflowRun', 'workflowAction', 'workflowStep', 'workflowTrigger']};
 metaModels['erp'] = { load: [ 'accountingExercise', 'accountingLineItem', 'accountingEntry', 'employee', 'dashboard', 'kpi'] };
+metaModels['iot'] = { load: ['device'] };
 
 
 /**
