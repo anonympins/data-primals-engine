@@ -38,6 +38,26 @@
   }
 }
 
+.dashboard-model-activation-card {
+  border: 2px dashed $medium-gray;
+  border-radius: 8px;
+  background-color: $light-gray;
+  text-align: center;
+  padding: 32px;
+  margin: 24px 0;
+  gap: 12px;
+
+  h3 {
+    margin: 0;
+    color: $dark-gray;
+  }
+
+  p {
+    margin: 0;
+    color: #6b7280;
+  }
+}
+
 // ... (styles existants du KPIWidget) ...
 
 .kpi-widget {

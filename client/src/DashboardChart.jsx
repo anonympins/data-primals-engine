@@ -16,6 +16,7 @@ import {useModelContext} from "./contexts/ModelContext.jsx";
 import {isDate, stringToHslColor} from "../../src/core.js";
 import useWindowSize from "./hooks/useWindowSize.js";
 import useDebounce from "./hooks/useDebounce.js";
+import ErrorBoundary from "./ErrorBoundary.jsx";
 
 ChartJS.register(
     Filler,
@@ -433,7 +434,14 @@ const DashboardChart = ({ config }) => { // config peut maintenant contenir conf
                     </select>
                 </div>
             )}
-            {renderChart}
+            <ErrorBoundary
+                key={`${config.type}-${localTimeUnit}-${queryData?.length || 0}`}
+                title={t('charts.renderError', "Erreur d'affichage du graphique")}
+                onReset={() => setLocalTimeUnit('day')}
+                resetLabel={t('charts.resetTimeUnit', "Réinitialiser à l'échelle journalière")}
+            >
+                {renderChart}
+            </ErrorBoundary>
         </div>
     );
 };
