@@ -1,5 +1,5 @@
 import i18n from "i18next";
-import { initReactI18next } from "react-i18next";
+import { initReactI18next, Trans, useTranslation} from "react-i18next";
 import LanguageDetector from "i18next-browser-languagedetector";
 import { websiteTranslations } from "./translations.js";
 import { deepMerge } from "../../src/core.js"; // Assurez-vous que cette fonction existe
@@ -56,5 +56,5 @@ export const initI18n = (clientTranslations = {}) => {
         });
     initialized = true;
 };
-
+export { Trans, useTranslation };
 export default i18n;
