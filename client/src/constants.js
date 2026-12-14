@@ -1,4 +1,4 @@
-import {host} from "../../src/constants.js";
+import {host, metaModels} from "../../src/constants.js";
 
 export const seoTitle = 'Self Data Hosting';
 
@@ -60,6 +60,8 @@ export const OPERAND_TYPES = {
 export const getHost = () => {
     return import.meta.env.HOST || host || 'localhost';
 }
+
+export { metaModels };
 
 
 
