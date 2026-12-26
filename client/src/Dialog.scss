@@ -33,7 +33,8 @@
   border: 1px solid #DDDDDD;
   border-radius: 8px;
   color: black;
-  max-width: 80%;
+  width: fit-content;
+  max-width: 85vh;
   min-width: 320px;
   box-shadow: 0px 2px 6px rgba(0, 0, 0, 0.25);
   text-align: left;
@@ -78,7 +79,6 @@
   padding: 16px;
   cursor: auto;
   word-wrap: break-word;
-  height: 85vh;
   overflow-y: auto;
   .field {
     margin: 0;

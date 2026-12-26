@@ -6,13 +6,15 @@ import {getUserHash} from "../../src/data.js";
 import {useNavigate} from "react-router-dom";
 import {useAuthContext} from "./contexts/AuthContext.jsx";
 
+const getKpiName = (kpi) => (typeof kpi?.name === 'object' && kpi?.name !== null ? kpi.name.value : kpi?.name) || '';
+
 function KPIDialog({ availableKpis = [], onAddKpi, onClose }) {
     const { t } = useTranslation();
     const [searchTerm, setSearchTerm] = useState('');
     const nav = useNavigate()
     const {me} = useAuthContext()
     const filteredKpis = (availableKpis || []).filter(kpi =>
-        kpi.name.value.toLowerCase().includes(searchTerm.toLowerCase())
+        getKpiName(kpi).toLowerCase().includes(searchTerm.toLowerCase())
     );
 
     return (
@@ -29,7 +31,7 @@ function KPIDialog({ availableKpis = [], onAddKpi, onClose }) {
                 {filteredKpis.length > 0 ? (
                     filteredKpis.map(kpi => (
                         <li key={kpi._id} onClick={() => onAddKpi(kpi)}>
-                            {kpi.name.value || (typeof(kpi.name) === 'string' ? kpi.name : '')}
+                            {getKpiName(kpi)}
                             {/* Tu peux ajouter l'icône ou l'unité ici pour aider oisir */}
                         </li>
                     ))

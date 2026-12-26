@@ -602,6 +602,10 @@ label + .field, label + input, label + select {
   }
 }
 
+#content .datalayout h2 {
+  margin: 0;
+}
+
 .languages {
   display: none;
   gap: 8px;
