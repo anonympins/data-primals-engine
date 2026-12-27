@@ -15,6 +15,7 @@ import {
     Filler // Import Filler for line chart area fill
 } from 'chart.js';
 import { useTranslation } from 'react-i18next'; // Optional: for default title
+import ErrorBoundary from './ErrorBoundary.jsx';
 
 // Register all necessary components for the chart types we want to support
 ChartJS.register(
@@ -254,7 +255,9 @@ export const DataChart = ({ type = 'bar', data, options = {}, title, className =
 
     return (
         <div className={`data-chart-container ${className}`} style={{ position: 'relative', height, width }}>
-            <ChartComponent options={finalOptions} data={finalData} />
+            <ErrorBoundary title={t('charts.renderError', "Erreur d'affichage du graphique")}>
+                <ChartComponent options={finalOptions} data={finalData} />
+            </ErrorBoundary>
         </div>
     );
 };

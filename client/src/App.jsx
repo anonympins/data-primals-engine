@@ -62,7 +62,7 @@ import { Tooltip } from 'react-tooltip';
 import {providers} from "../../src/modules/assistant/constants.js";
 
 // Initialiser i18next avec les traductions de l'application de démonstration
-initI18n(Object.keys(websiteTranslations).map(m=>websiteTranslations[m].translation));
+initI18n(allTranslations);
 
 let queryClient = new QueryClient();
 
@@ -98,8 +98,12 @@ const BaseLayout=({onResetQueryClient, refreshUI})=>{
             i18n.changeLanguage(newLang, (err)=>{
                 if (err) return console.error('something went wrong loading', err);
                 i18next.removeResourceBundle(lang, "dataEngineTranslations");
-                const trs = {...websiteTranslations[newLang]?.['translation']} || {};
+                const trs = {
+                    ...allTranslations[newLang]?.['translation'],
+                    ...websiteTranslations[newLang]?.['translation']
+                };
                 i18next.addResourceBundle(newLang, 'dataEngineTranslations', trs);
+                i18next.addResourceBundle(newLang, 'translation', trs, true, true);
                 gtag("event", "change_language "+newLang);
             });
         }

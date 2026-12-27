@@ -1,6 +1,6 @@
 // Composant pour afficher les données (DataTable basique)
 import {useModelContext} from "./contexts/ModelContext.jsx";
-import {Trans, useTranslation} from "react-i18next";
+import {Trans, useTranslation} from "./i18n.js";
 import {useMutation, useQuery, useQueryClient} from "react-query";
 import {useAuthContext} from "./contexts/AuthContext.jsx";
 import React, {useEffect, useMemo, useRef, useState} from "react"; 
@@ -117,7 +117,7 @@ const Header = ({
         type: 'enum',
         items: availableEnvironments.map(e => e.name),
         color: '#f0f4f8'
-    }), []);
+    }), [availableEnvironments]);
 
     return <><tr className={reversed ? ' reversed' : ''}>
         {advanced && (<th className={"mini"}>
@@ -165,7 +165,7 @@ const Header = ({
                 return <th className={"empty"} key={"datatable-th-"+model.name+":"+field.name}>
                     <div className="flex flex-mini-gap flex-centered">
                         <FaTriangleExclamation color={"#df8107"} data-tooltip-id={`tooltip-desc`} data-tooltip-content={"\""+field.relation + "\" model not found"} />
-                        {field.name}
+                        {t([`field_${model.name}_${field.name}`, `field.${field.name}`, field.name])}
                         <Tooltip id={"tooltip-desc"} render={({content}) => {
                             gtag('render hint '+field.relation);
                             return content;

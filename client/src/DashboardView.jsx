@@ -17,6 +17,8 @@ import {DashboardFlexViewItem} from "./DashboardFlexViewItem.jsx";
 import DashboardHtmlViewItem from "./DashboardHtmlViewItem.jsx";
 import HtmlViewBuilderModal from "./HtmlViewBuilderModal.jsx";
 
+const getKpiName = (kpi) => (typeof kpi?.name === 'object' && kpi?.name !== null ? kpi.name.value : kpi?.name) || '';
+
 // --- updateDashboardLayout (fonction utilitaire, peut rester ici ou être externalisée) ---
 async function updateDashboardLayout(dashboard, newLayoutData, username, t) {
     if (!dashboard || !username) {
@@ -172,7 +174,7 @@ export function DashboardView({ dashboard }) {
         }
     }, [dashboard?._id, dashboard?.refreshInterval, queryClient]);
 
-    const { data: availableKpis, isLoading: isLoadingKpiDefs, error: errorKpiDefs } = useQuery(
+    const { data: availableKpis, isLoading: isLoadingKpiDefs, error: errorKpiDefs, refetch: refetchKpiDefs } = useQuery(
         ['kpiDefinitions', me?.username, lang],
         async () => {
             if (!me?.username) return [];
@@ -180,7 +182,8 @@ export function DashboardView({ dashboard }) {
                 `/api/data/search?model=kpi&lang=${lang}&_user=${me.username}`, {
                     method: 'POST',
                     credentials: "include",
-                    headers: { 'Content-Type': 'application/json' }
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ model: 'kpi' })
                 });
             if (!response.ok) {
                 const res = await response.json();
@@ -192,7 +195,7 @@ export function DashboardView({ dashboard }) {
         {
             enabled: !!me?.username,
             refetchOnWindowFocus: false,
-            staleTime: 5 * 60 * 1000 // Les définitions de KPI ne changent pas souvent
+            staleTime: 30 * 1000
         }
     );
 
@@ -209,6 +212,7 @@ export function DashboardView({ dashboard }) {
         setEditingFlexViewConfig(null); // Réinitialiser aussi la config FlexView en édition
 
         if (type === 'KPI') {
+            refetchKpiDefs();
             setIsAddKpiDialogOpen(true);
         } else if (type === 'Chart') {
             setIsChartModalOpen(true);
@@ -257,8 +261,9 @@ export function DashboardView({ dashboard }) {
     const handleAddKpi = (kpiDefinition) => {
         if (addingToSectionIndex === null || !layoutState[addingToSectionIndex]) return;
         const newLayoutState = JSON.parse(JSON.stringify(layoutState));
-        if (!newLayoutState[addingToSectionIndex].kpis.includes(t(kpiDefinition.name.value)) && !newLayoutState[addingToSectionIndex].kpis.includes(kpiDefinition.name.value)) {
-            newLayoutState[addingToSectionIndex].kpis.push(kpiDefinition.name.value);
+        const kpiName = getKpiName(kpiDefinition);
+        if (!newLayoutState[addingToSectionIndex].kpis.includes(kpiName) && !newLayoutState[addingToSectionIndex].kpis.includes(kpiDefinition._id)) {
+            newLayoutState[addingToSectionIndex].kpis.push(kpiName);
             mutation.mutate(newLayoutState);
             // gtag('event', 'add_kpi_to_section');
         }
@@ -269,7 +274,8 @@ export function DashboardView({ dashboard }) {
     const handleRemoveKpi = (kpiDefinition, sectionIndex) => {
         const newLayoutState = JSON.parse(JSON.stringify(layoutState));
         if (newLayoutState[sectionIndex]) {
-            newLayoutState[sectionIndex].kpis = newLayoutState[sectionIndex].kpis.filter(id => id !== kpiDefinition.name.value);
+            const kpiName = getKpiName(kpiDefinition);
+            newLayoutState[sectionIndex].kpis = newLayoutState[sectionIndex].kpis.filter(id => id !== kpiName && id !== kpiDefinition._id);
             mutation.mutate(newLayoutState);
             // gtag('event', 'remove_kpi_from_section');
         }
@@ -444,7 +450,7 @@ export function DashboardView({ dashboard }) {
                 name: section.name, // On garde le nom
 
                 kpis: (section.kpis || [])
-                    .map(id => availableKpis?.find(kpi => kpi.name.value === id))
+                    .map(id => availableKpis?.find(kpi => getKpiName(kpi) === id || kpi._id === id))
                     .filter(Boolean), // On retire les KPIs qui n'auraient pas été trouvés
 
                 chartConfigs: section.chartConfigs || [],
@@ -475,7 +481,10 @@ export function DashboardView({ dashboard }) {
 
                 {isAddKpiDialogOpen && (
                     <KPIDialog
-                        availableKpis={(availableKpis||[]).filter(kpi => !allKpiIdsInLayout.includes(kpi.name.value) && !allKpiIdsInLayout.includes(kpi.name.value))}
+                        availableKpis={(availableKpis || []).filter(kpi => {
+                            const name = getKpiName(kpi);
+                            return !allKpiIdsInLayout.includes(name) && !allKpiIdsInLayout.includes(kpi._id);
+                        })}
                         onAddKpi={handleAddKpi}
                         onClose={() => {
                             setIsAddKpiDialogOpen(false);
